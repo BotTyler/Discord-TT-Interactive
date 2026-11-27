@@ -188,13 +188,11 @@ export default config({
       if (!req.file) return res.status(400).send("No file uploaded.");
 
       try {
-        // const bucket = process.env.MINIO_BUCKET!;
         const cleanedImage: { buffer: Buffer; metadata: Metadata } = await SanitizeImage(
           req.file.buffer,
         );
-        // const id: string = randomUUID();
-        const userId: string = req.params.userId as string;
 
+        const userId: string = req.params.userId as string;
         const name: string = sanitize(req.file!.originalname);
         const filePath = `${userId}/images/${randomUUID()}`;
         // const fileName = `${userId}/images/${id}`;
@@ -209,7 +207,6 @@ export default config({
           ),
         );
 
-        // await MinioClient.getInstance().putObject(bucket, `${fileName}`, fileStream, file.size);
         await s3Storage.upload(filePath, cleanedImage.buffer, "image/webp", { owner: userId });
 
         const response = {
