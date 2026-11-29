@@ -54,7 +54,9 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
   });
 
   room.onMessage("updateEnemyGhostPosition", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Updating Enemy Ghost position");
+    // noisy logger not required
+    if (logger.isLevelEnabled("debug"))
+      logger.debug({ client: client.sessionId, data: data }, "Updating Enemy Ghost position");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "object", PostProcess: undefined },

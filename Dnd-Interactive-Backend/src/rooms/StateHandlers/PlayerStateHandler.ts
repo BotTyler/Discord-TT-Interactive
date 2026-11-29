@@ -45,7 +45,8 @@ export function RegisterPlayerStateHandler(room: StateHandlerRoom): void {
   });
 
   room.onMessage("updatePlayerGhostPosition", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Started updatePlayerGhostPosition");
+    if (logger.isLevelEnabled("debug"))
+      logger.debug({ client: client.sessionId, data: data }, "Started updatePlayerGhostPosition");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "array", PostProcess: undefined },

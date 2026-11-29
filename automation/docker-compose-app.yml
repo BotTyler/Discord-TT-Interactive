@@ -1,50 +1,50 @@
 services:
-  frontend:
-    build: 
-      # Use parent context as frontend will need to copy shared folder front backend.
-      context: ..
-      dockerfile: Dnd-Interactive-Frontend/Dockerfile
-      args:
-        VITE_CLIENT_ID: ${VITE_CLIENT_ID}
-    container_name: dnd-frontend
-    restart: unless-stopped
-    environment:
-      VITE_CLIENT_ID: ${VITE_CLIENT_ID}
-    expose:
-      - "3000"
-    networks:
-      - dnd-network
+  # frontend:
+  #   build: 
+  #     # Use parent context as frontend will need to copy shared folder front backend.
+  #     context: ..
+  #     dockerfile: Dnd-Interactive-Frontend/Dockerfile
+  #     args:
+  #       VITE_CLIENT_ID: ${VITE_CLIENT_ID}
+  #   container_name: dnd-frontend
+  #   restart: unless-stopped
+  #   environment:
+  #     VITE_CLIENT_ID: ${VITE_CLIENT_ID}
+  #   expose:
+  #     - "3000"
+  #   networks:
+  #     - dnd-network
 
-  backend:
-    build: 
-      context: ../Dnd-Interactive-Backend/
-      dockerfile: Dockerfile
-    container_name: dnd-backend
-    restart: unless-stopped
-    environment:
-      VITE_CLIENT_ID: ${VITE_CLIENT_ID}
-      CLIENT_SECRET: ${CLIENT_SECRET}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_NAME: ${DB_NAME}
-      RUSTFS_PUBLIC_ENDPOINT: ${RUSTFS_PUBLIC_ENDPOINT}
-      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
-      RUSTFS_BUCKET: ${RUSTFS_BUCKET}
-      RUSTFS_REGION: ${RUSTFS_REGION}
-      JWT_SECRET: ${JWT_SECRET}
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    expose:
-      - "2567"
-    networks:
-      - dnd-network
+  # backend:
+  #   build: 
+  #     context: ../Dnd-Interactive-Backend/
+  #     dockerfile: Dockerfile
+  #   container_name: dnd-backend
+  #   restart: unless-stopped
+  #   environment:
+  #     VITE_CLIENT_ID: ${VITE_CLIENT_ID}
+  #     CLIENT_SECRET: ${CLIENT_SECRET}
+  #     DB_USER: ${DB_USER}
+  #     DB_PASSWORD: ${DB_PASSWORD}
+  #     DB_HOST: ${DB_HOST}
+  #     DB_PORT: ${DB_PORT}
+  #     DB_NAME: ${DB_NAME}
+  #     RUSTFS_PUBLIC_ENDPOINT: ${RUSTFS_PUBLIC_ENDPOINT}
+  #     RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT}
+  #     RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+  #     RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+  #     RUSTFS_BUCKET: ${RUSTFS_BUCKET}
+  #     RUSTFS_REGION: ${RUSTFS_REGION}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #   logging:
+  #     driver: json-file
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   expose:
+  #     - "2567"
+  #   networks:
+  #     - dnd-network
 
   verifier:
     build:
@@ -70,8 +70,8 @@ services:
     ports:
       - "80:80"
     depends_on:
-      - frontend
-      - backend
+      # - frontend
+      # - backend
       - verifier
     networks:
       - dnd-network

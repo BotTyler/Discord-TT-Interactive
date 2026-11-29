@@ -1,5 +1,6 @@
 import sharp, { Metadata } from "sharp";
 import { logger } from "../logger/logger";
+import { UUID } from "node:crypto";
 
 export class ImageRejectedError extends Error {
   constructor(
@@ -17,15 +18,19 @@ const MAX_FRAMES = 100; // animation length cap
 const MAX_TOTAL_PIXELS = 1000 * 4096 * 4096; // frames x width x height
 
 export async function SanitizeImage(
+  id: UUID,
   input: Buffer,
 ): Promise<{ buffer: Buffer; metadata: Metadata }> {
   try {
     // Read header info first, without decoding any pixels
-    const meta = await sharp(input).metadata();
+    const meta: Metadata = await sharp(input).metadata();
 
     // Check to make sure the sharp parsing header matches the file we expect.
     if (!meta.format || !ALLOWED_FORMATS.has(meta.format)) {
-      logger.warn({ meta }, "File is not supported!");
+      logger.warn(
+        { imageId: id, format: meta.format, allowedFormats: ALLOWED_FORMATS },
+        "File is not supported!",
+      );
       throw new ImageRejectedError(415, "Unsupported file type");
     }
 
@@ -35,13 +40,16 @@ export async function SanitizeImage(
     const frameHeight = meta.pageHeight ?? meta.height ?? 0;
 
     if (frames > MAX_FRAMES) {
-      logger.warn({ meta }, `Too many frames (frame: ${frames}, max ${MAX_FRAMES})`);
+      logger.warn(
+        { imageId: id, frames: frames, maxFrames: MAX_FRAMES },
+        `Too many frames (frame: ${frames}, max ${MAX_FRAMES})`,
+      );
       throw new ImageRejectedError(413, `Too many frames (frame: ${frames}, max ${MAX_FRAMES})`);
     }
     if (frameWidth * frameHeight * frames > MAX_TOTAL_PIXELS) {
       logger.warn(
-        { meta },
-        `Image is too large: width: ${frameWidth}, height: ${frameHeight}, frames: ${frames} = ${frameWidth * frameHeight * frames}`,
+        { imageId: id, pixels: frameWidth * frameHeight * frames, maxPixels: MAX_TOTAL_PIXELS },
+        "Image is too large",
       );
       throw new ImageRejectedError(
         413,
@@ -73,12 +81,16 @@ export async function SanitizeImage(
       .toBuffer();
 
     if (output.length > MAX_OUTPUT_BYTES) {
-      logger.warn({ meta }, "Image is too large");
+      logger.warn(
+        { imageId: id, bytes: output.length, maxBytes: MAX_OUTPUT_BYTES },
+        "Image is too large",
+      );
       throw new ImageRejectedError(413, "Processed image is too large");
     }
-    logger.info({ meta }, "Image validation is complete");
+    logger.info({ imageId: id }, "Image validation is complete");
     return { buffer: output, metadata: meta };
   } catch (err) {
+    logger.error({ imageId: id, err: err }, "Unexpected error during image sanitization");
     throw new ImageRejectedError(400, `Image sanitization failed: ${err}`);
   }
 }
