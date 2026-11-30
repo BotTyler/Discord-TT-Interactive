@@ -24,7 +24,7 @@ import { sanitize } from "./Util/Utils";
 
 const MAX_UPLOAD_BYTES: number = 100 * 1024 * 1024;
 const MAX_PAYLOAD_SIZE: number = 1024 * 1000;
-const TOKEN_TTL_SECONDS = 60 * 15;
+const TOKEN_TTL_SECONDS = 60 * 60 * 1; // 1 hour refreshes
 const CREATE_EXP = () => Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
 
 export default config({
@@ -66,7 +66,6 @@ export default config({
     });
 
     async function imageAuth(req: any, res: any, next: any) {
-      logger.debug({ cookies: req.cookies }, "Testing image auth");
       try {
         const payload: any = await JWT.verify(req.cookies.session); // requires cookie-parser
         req.auth = payload;
@@ -195,7 +194,6 @@ export default config({
           access_token: access_token,
           exp: jwtExp,
         };
-        logger.debug({ jwt: jwt }, "Testing authentication expiration");
         res.send(authDetail);
       } catch (e: any) {
         logger.error({ err: e }, "Unexpected Error");
@@ -214,9 +212,7 @@ export default config({
         discriminator: discriminator,
         exp: jwtExp,
       };
-      logger.debug({ auth: req.headers }, "Hit the token refresh endpoint");
       const jwt: string = await JWT.sign(userDeatil);
-      logger.debug({ jwt: jwt }, "Refresh token details");
       res.cookie("session", jwt, {
         httpOnly: true,
         secure: true,

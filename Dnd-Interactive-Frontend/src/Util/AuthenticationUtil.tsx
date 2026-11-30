@@ -29,7 +29,7 @@ export function TokenRefreshComponent() {
 
     const refreshAtMs = exp * 1000 - REFRESH_BEFORE_EXPIRY_MS;
     const delayMs = Math.max(refreshAtMs - Date.now(), 0);
-    console.log("Refreshing in (ms): ", delayMs, exp);
+    console.info("Refreshing in (ms): ", delayMs);
 
     const timer = setTimeout(async () => {
       if (authContext === null || authContext.client === null) {
