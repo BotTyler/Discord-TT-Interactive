@@ -112,9 +112,6 @@ const SettingsContainer = forwardRef(function SettingsContainer({ embeddedRefRea
             <NavItem>
               <NavLink eventKey="Roller">Dice Roller</NavLink>
             </NavItem>
-            <NavItem>
-              <NavLink eventKey="Item 2">update 2</NavLink>
-            </NavItem>
           </Nav>
         </ModalHeader>
         <ModalBody>
@@ -123,7 +120,6 @@ const SettingsContainer = forwardRef(function SettingsContainer({ embeddedRefRea
               <AssetManager />
             </TabPane>
             <TabPane eventKey="Roller">Dice Roller</TabPane>
-            <TabPane eventKey="Item 2">Item 2 test update</TabPane>
           </TabContent>
         </ModalBody>
       </TabContainer>
