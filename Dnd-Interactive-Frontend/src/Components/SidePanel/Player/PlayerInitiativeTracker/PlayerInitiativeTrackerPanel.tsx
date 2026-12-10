@@ -4,7 +4,7 @@ import { Player } from "../../../../../src/shared/Player";
 import { useGameState } from "../../../../ContextProvider/GameStateContext/GameStateProvider";
 import { usePlayers } from "../../../../ContextProvider/PlayersContext/PlayersContext";
 
-export default function PlayerInitiativeTrackerPanel({ }: {}) {
+export default function PlayerInitiativeTrackerPanel(_params: any) {
   const players = usePlayers();
   const gameStateContext = useGameState();
   const [sortedPlayers, setSortedPlayers] = React.useState<Player[]>(Object.values(players.getAllPlayers()));
@@ -15,8 +15,8 @@ export default function PlayerInitiativeTrackerPanel({ }: {}) {
 
   React.useEffect(() => {
     const fullList: React.ReactNode[] = [];
-    var playersIndex = 0;
-    var enemiesIndex = 0;
+    let playersIndex = 0;
+    let enemiesIndex = 0;
     while (playersIndex < sortedPlayers.length && enemiesIndex < sortedEnemies.length) {
       const curPlayer = sortedPlayers[playersIndex];
       if (curPlayer.isHost) {

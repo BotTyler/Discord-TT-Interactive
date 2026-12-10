@@ -71,7 +71,7 @@ export default function PlayArea() {
                     diceRollerRef.current.refresh();
                   }}
                 >
-                  <DiceRoller fullScreen={false} ref={diceRollerRef} />
+                  {/* <DiceRoller fullScreen={false} ref={diceRollerRef} /> */}
                 </Panel>
               </PanelGroup>
             </Panel>

@@ -1,5 +1,5 @@
-import { Player } from "../../../src/shared/Player";
 import { useEffect, useState } from "react";
+import { Player } from "../../../src/shared/Player";
 import { useGameState } from "../../ContextProvider/GameStateContext/GameStateProvider";
 import { useAuthenticatedContext } from "../../ContextProvider/useAuthenticatedContext";
 import Modal from "../Modal/Modal";
@@ -179,22 +179,21 @@ export default function PlayerBanner({ player, isMain, hostOnClick }: { player: 
         </div>
         <div className={`w-100 text-center mb-3 ${isMain ? "py-2" : ""} border border-3 border-dark-subtle bg-dark rounded`}>
           <p className="m-0 pb-1 h5 fw-bolder">{name}</p>
-          <div className={`w-100 d-flex justify-content-center ${!isMain ? "d-none" : ""}`}>
-            {/* HP values */}
-            <div className="col-7 w-100 d-flex justify-content-center align-items-center row">
-              <div className="col-5">
-                <p className="m-0 text-success fw-bold">Current</p>
-                <p className="m-0 fw-bold">{currentHp}</p>
-              </div>
-              <div className="col-2">
-                <p className="m-0 fw-bold">/</p>
-              </div>
-              <div className="col-5">
-                <p className="m-0 text-warning fw-bold">Total</p>
-                <p className="m-0 fw-bold">{totHp}</p>
-              </div>
-            </div>
-          </div>
+          {/* <div className={`w-100 d-flex justify-content-center ${!isMain ? "d-none" : ""}`}> */}
+          {/*   <div className="col-7 w-100 d-flex justify-content-center align-items-center row"> */}
+          {/*     <div className="col-5"> */}
+          {/*       <p className="m-0 text-success fw-bold">Current</p> */}
+          {/*       <p className="m-0 fw-bold">{currentHp}</p> */}
+          {/*     </div> */}
+          {/*     <div className="col-2"> */}
+          {/*       <p className="m-0 fw-bold">/</p> */}
+          {/*     </div> */}
+          {/*     <div className="col-5"> */}
+          {/*       <p className="m-0 text-warning fw-bold">Total</p> */}
+          {/*       <p className="m-0 fw-bold">{totHp}</p> */}
+          {/*     </div> */}
+          {/*   </div> */}
+          {/* </div> */}
         </div>
       </div>
       {showModal ? (

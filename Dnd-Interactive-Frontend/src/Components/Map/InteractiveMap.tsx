@@ -26,7 +26,7 @@ export default function InteractiveMap({ map }: { map: MapData }) {
   useEffect(() => {
     setMap(map);
   }, [map]);
-  // changes the enemy z-index, if host the marker should show above fogs and if a client should be hidden by the fog.
+
   /**
    * zIndex:
    * Players: 500-599
@@ -69,7 +69,7 @@ export default function InteractiveMap({ map }: { map: MapData }) {
               [0, 0],
               [nMap.height, nMap.width],
             ]}
-          ></ImageOverlay>
+          />
           <Pane name="Grid" style={{ zIndex: 400 }}>
             <GridDisplay />
           </Pane>

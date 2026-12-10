@@ -8,29 +8,7 @@ import { discordSdk } from "./discordSdk";
 
 import { AuthenticationDetail } from "../shared/UserDetails";
 import { Client, Room } from "@colyseus/sdk";
-
-// const AuthenticatedContext = React.createContext<TAuthenticatedContext>({
-//   user: {
-//     id: "",
-//     username: "",
-//     discriminator: "",
-//     avatar: null,
-//     public_flags: 0,
-//   },
-//   access_token: "",
-//   scopes: [],
-//   expires: "",
-//   application: {
-//     rpc_origins: undefined,
-//     id: "",
-//     name: "",
-//     icon: null,
-//     description: "",
-//   },
-//   guildMember: null,
-//   client: undefined as unknown as Client,
-//   room: undefined as unknown as Room,
-// });
+import { TokenRefreshComponent } from "../Util/AuthenticationUtil";
 
 type ColyseusAuthenticationDetail = {
   client: Client | null;
@@ -38,14 +16,14 @@ type ColyseusAuthenticationDetail = {
 } & AuthenticationDetail;
 
 const AuthenticatedContext = React.createContext<ColyseusAuthenticationDetail>({
-  jwt: "",
   access_token: "",
   user: {
     id: "",
     name: "",
-    avartar_uri: "",
-    discriminator: ""
+    avatar_uri: "",
+    discriminator: "",
   },
+  exp: -1,
   client: null,
   room: null,
 });
@@ -85,6 +63,17 @@ export function AuthenticatedContextProvider({ children }: { children: React.Rea
                 >
                   DC
                 </button>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={async () => {
+                    authenticatedContext.client?.http.post("/token/refresh").then((res: any) => {
+                      console.log("got response", res);
+                    })
+                  }}
+                >
+                  refresh token
+                </button>
               </div>
             </div>
           </div>
@@ -92,6 +81,7 @@ export function AuthenticatedContextProvider({ children }: { children: React.Rea
           ""
         )}
         {children}
+        <TokenRefreshComponent />
       </div>
     </AuthenticatedContext.Provider>
   );
@@ -160,7 +150,6 @@ function useAuthenticatedContextSetup(): ColyseusAuthenticationDetail | null {
       if (authDetail === null || authDetail.access_token === null) {
         throw new Error('Authentication Failed!');
       }
-
       // Authenticate with Discord client (using the access_token)
       const newAuth = await discordSdk.commands.authenticate({
         access_token: authDetail.access_token,
@@ -181,7 +170,7 @@ function useAuthenticatedContextSetup(): ColyseusAuthenticationDetail | null {
       }
 
       // Finally, we construct our authenticatedContext object to be consumed throughout the app
-      const newRoom = joinRoom(colyseusClientSdk, roomName, newAuth, authDetail.user.avartar_uri, authDetail.user.name);
+      const newRoom = joinRoom(colyseusClientSdk, roomName, newAuth, authDetail.user.avatar_uri, authDetail.user.name);
       // setAuth({ ...newAuth, guildMember: guildMember, client: colyseusClientSdk, room: await newRoom });
       setAuth({
         ...newAuth,

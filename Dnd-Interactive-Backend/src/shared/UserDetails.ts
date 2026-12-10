@@ -2,13 +2,17 @@ export interface UserDetail {
   id: string;
   name: string;
   discriminator: string;
-  avartar_uri: string;
+  avatar_uri: string;
+}
+
+export interface JwtDetailPayload extends UserDetail {
+  exp: number;
 }
 
 export interface AuthenticationDetail {
   user: UserDetail;
-  jwt: string;
   access_token: string;
+  exp: number;
 }
 
 // export type TAuthenticatedContext = CommandResponse<"authenticate"> & {

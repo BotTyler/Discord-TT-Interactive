@@ -19,7 +19,7 @@ export default function HealthDeathTrackerElement({ item, itemType }:
   }) {
   const authContext = useAuthenticatedContext();
 
-  const [id, setId] = useState<any>((item as Player).userId ?? (item as Enemy | Summons).id);
+  const [id, _setId] = useState<any>((item as Player).userId ?? (item as Enemy | Summons).id);
   const [name, setName] = useState<string>(item.name);
   const [size_category, setSizeCategory] = useState<MARKER_SIZE_CATEGORIES>((item as Enemy | Summons).size_category ?? "MEDIUM");
   const [avatarUri, setUri] = useState<string>(item.avatarUri);

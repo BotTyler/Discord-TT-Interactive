@@ -1,7 +1,6 @@
 import React, { useImperativeHandle } from "react";
-// @ts-ignore
+// @ts-expect-error stop worrying eslint
 import DiceBox from "@3d-dice/dice-box";
-// @ts-ignore
 import { useMessageContext } from "../../ContextProvider/Messages/MessageContextProvider";
 import { usePlayers } from "../../ContextProvider/PlayersContext/PlayersContext";
 import { useAuthenticatedContext } from "../../ContextProvider/useAuthenticatedContext";
@@ -43,7 +42,7 @@ export const DiceRoller = React.forwardRef(function DiceRoller({ fullScreen }: {
       ds.onRollComplete = (results: any) => {
         const notation: string[] = [];
         const addValues: string[] = [];
-        var sum = 0;
+        let sum = 0;
 
         results.forEach((diceType: any) => {
           notation.push(`${diceType.qty}d${diceType.sides}`);

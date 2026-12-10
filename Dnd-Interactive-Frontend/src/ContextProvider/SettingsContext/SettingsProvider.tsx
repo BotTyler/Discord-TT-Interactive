@@ -1,7 +1,6 @@
 import { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Accordion, Col, Image, Offcanvas, Row } from "react-bootstrap";
-import { getFileNameFromMinioString } from "../../Util/Util";
-import { useAuthenticatedContext } from "../useAuthenticatedContext";
+import { Modal, ModalBody, ModalHeader, Nav, NavItem, NavLink, TabContainer, TabContent, TabPane } from "react-bootstrap";
+import AssetManager from "../../Components/AssetManager/AssetManager";
 
 export interface SettingsProviderInterface {
   getQueue: () => string[];
@@ -76,6 +75,14 @@ const SettingsContainer = forwardRef(function SettingsContainer({ embeddedRefRea
     embeddedRefReadyCallback(true);
   }, []);
 
+  const handleShow = (): void => {
+    setShowSettingsPanel(true);
+  }
+
+  const handleClose = (): void => {
+    setShowSettingsPanel(false);
+  }
+
   return (<div className="position-relative">
     <div
       className="position-absolute text-center rounded-circle"
@@ -83,62 +90,39 @@ const SettingsContainer = forwardRef(function SettingsContainer({ embeddedRefRea
     >
       <i style={{ fontSize: "30px" }} className="bi bi-gear-wide-connected"
         onClick={() => {
-          setShowSettingsPanel((prev) => {
-            return !prev;
-          });
+          handleShow();
         }}
       />
-
     </div>
-    {/* Audio Handler has to be here as the accordion will unmount on close */}
-    <Offcanvas show={showSettingsPanel} onHide={() => setShowSettingsPanel(false)}>
-      <Offcanvas.Header closeButton>
-        <Offcanvas.Title>Settings</Offcanvas.Title>
-      </Offcanvas.Header>
-      <Offcanvas.Body>
-        <Accordion defaultActiveKey="0" className="h-100 w-100 overflow-hidden d-flex flex-column">
-          <Accordion.Item eventKey="0" className="d-flex flex-column" style={{ maxHeight: '750px' }}>
-            <Accordion.Header>Asset Manager</Accordion.Header>
-            <Accordion.Body className="overflow-auto" style={{ flex: '1 1 auto', height: '1px' }}>
+
+    <Modal
+      show={showSettingsPanel}
+      onHide={handleClose}
+      dialogClassName="mh-75"
+      scrollable
+    >
+      <TabContainer defaultActiveKey="Assets" id="Settings-Tab-Container">
+        <ModalHeader
+          className="p-0 pt-3"
+        >
+          <Nav variant="tabs" className="px-3 flex-grow-1 border-bottom-0" fill>
+            <NavItem>
+              <NavLink eventKey="Assets">Assets</NavLink>
+            </NavItem>
+            <NavItem>
+              <NavLink eventKey="Roller">Dice Roller</NavLink>
+            </NavItem>
+          </Nav>
+        </ModalHeader>
+        <ModalBody>
+          <TabContent>
+            <TabPane eventKey="Assets">
               <AssetManager />
-            </Accordion.Body>
-          </Accordion.Item>
-        </Accordion>
-      </Offcanvas.Body>
-    </Offcanvas>
+            </TabPane>
+            <TabPane eventKey="Roller">Dice Roller</TabPane>
+          </TabContent>
+        </ModalBody>
+      </TabContainer>
+    </Modal>
   </div>)
 });
-
-function AssetManager() {
-  const authContext = useAuthenticatedContext();
-  const [imgList, setImgList] = useState<string[] | undefined>(undefined);
-
-  useEffect(() => {
-    if (authContext.room === null) return;
-    const handleImageListResponse = (val: any) => {
-      setImgList(val.map((obj: any) => {
-        return obj.image_name;
-      }));
-
-    }
-    const imageListResponseListener = authContext.room.onMessage("getImageListResult", handleImageListResponse);
-
-    authContext.room.send("getImageList");
-
-    return () => {
-      imageListResponseListener();
-    }
-  }, []);
-
-  return <div className="w-100 h-auto">
-    <Row direction="horizontal" gap={3}>
-      {imgList ? imgList.map((imgUrl) => {
-        return <Col key={`Image-${imgUrl}`} bsPrefix="col-4" className="my-1 border-bottom">
-          <Image src={`/colyseus/getImage/${imgUrl}`} loading="lazy" fluid />
-          <p className="p-0 m-0 mb-1 text-center">{getFileNameFromMinioString(imgUrl)}</p>
-        </Col>
-      }) : <p>loading</p>}
-    </Row>
-  </div>
-
-}
