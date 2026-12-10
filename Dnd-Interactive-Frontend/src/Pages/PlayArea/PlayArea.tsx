@@ -21,7 +21,7 @@ export default function PlayArea() {
   const authContext = useAuthenticatedContext();
   const players = usePlayers();
   const gamestateContext = useGameState();
-  const diceRollerRef: any = React.useRef(null);
+  // const diceRollerRef: any = React.useRef(null);
 
   const [mapData, setMapData] = React.useState<MapData | null>(gamestateContext.getMap());
   function displaySidePanel() {
@@ -43,6 +43,22 @@ export default function PlayArea() {
     };
   }, []);
 
+  /**
+              onResize={() => {
+                if (diceRollerRef == undefined || diceRollerRef.current == undefined) return;
+                diceRollerRef.current.refresh();
+              }}
+
+                <PanelResizeHandle className="bg-primary" />
+                <Panel
+                  defaultSize={40}
+                  minSize={10}
+                  maxSize={50}
+                  style={{ overflow: undefined }}
+                >
+                  { <DiceRoller fullScreen={false} ref={diceRollerRef} /> }
+                </Panel>
+              */
   return (
     <GameToolProvider>
       <GameDrawingProvider>
@@ -53,26 +69,9 @@ export default function PlayArea() {
               minSize={20}
               maxSize={70}
               style={{ overflow: undefined }}
-              onResize={() => {
-                if (diceRollerRef == undefined || diceRollerRef.current == undefined) return;
-                diceRollerRef.current.refresh();
-              }}
             >
               <PanelGroup direction="vertical" style={{ overflow: undefined }}>
                 <Panel defaultSize={60}>{displaySidePanel()}</Panel>
-                <PanelResizeHandle className="bg-primary" />
-                <Panel
-                  defaultSize={40}
-                  minSize={10}
-                  maxSize={50}
-                  style={{ overflow: undefined }}
-                  onResize={() => {
-                    if (diceRollerRef == undefined || diceRollerRef.current == undefined) return;
-                    diceRollerRef.current.refresh();
-                  }}
-                >
-                  {/* <DiceRoller fullScreen={false} ref={diceRollerRef} /> */}
-                </Panel>
               </PanelGroup>
             </Panel>
             <PanelResizeHandle className="bg-primary" />
