@@ -63,7 +63,6 @@ export default function InteractiveMap({ map }: { map: MapData }) {
           zoomDelta={0.1}
           fadeAnimation={false}
         >
-          {/* <Image src="" /> */}
           <ImageOverlay
             url={`/colyseus/getImage/${nMap.mapBase64}`}
             bounds={[
