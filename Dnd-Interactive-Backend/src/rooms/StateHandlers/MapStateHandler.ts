@@ -68,7 +68,10 @@ export function RegisterMapStateHandler(room: StateHandlerRoom): void {
       }
 
       const imageCatalog: ImageCatalogDAO | null =
-        await ImageCatalogDB.getInstance().selectByImageSrc(validateParams.mapBase64);
+        await ImageCatalogDB.getInstance().selectByPlayerIdAndSrc(
+          player.userId,
+          validateParams.mapBase64,
+        );
       if (imageCatalog === null) {
         logger.warn(
           { client: client.sessionId, map: validateParams.mapBase64 },

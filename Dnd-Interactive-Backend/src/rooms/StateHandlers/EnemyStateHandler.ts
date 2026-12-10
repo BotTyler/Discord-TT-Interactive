@@ -117,7 +117,10 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
 
       // insert enemy into the database after inserting then add the enemy to the list. If the insert faild do not add the enemy.
       const imageCatalog: ImageCatalogDAO | null =
-        await ImageCatalogDB.getInstance().selectByImageSrc(validateParams.avatarUri);
+        await ImageCatalogDB.getInstance().selectByPlayerIdAndSrc(
+          player.userId,
+          validateParams.avatarUri,
+        );
       if (imageCatalog === null) {
         logger.warn(
           { client: client.sessionId, avatar: validateParams.avatarUri },
@@ -225,9 +228,17 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
         size: MARKER_SIZE_CATEGORIES;
       } = ValidateAllInputs(data, inputList);
 
+      const player: Player | null = room.state.getPlayerBySessionId(client.sessionId);
+      if (player === null) {
+        logger.warn({ client: client.sessionId }, "Client not found within Room");
+        return;
+      }
       // insert enemy into the database after inserting then add the enemy to the list. If the insert faild do not add the enemy.
       const imageCatalog: ImageCatalogDAO | null =
-        await ImageCatalogDB.getInstance().selectByImageSrc(validateParams.avatarUri);
+        await ImageCatalogDB.getInstance().selectByPlayerIdAndSrc(
+          player.userId,
+          validateParams.avatarUri,
+        );
       if (imageCatalog === null) {
         logger.warn(
           { client: client.sessionId, avatar: validateParams.avatarUri },

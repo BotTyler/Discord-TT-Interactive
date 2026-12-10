@@ -1,4 +1,4 @@
-import { QueryResult } from "pg";
+import { PoolClient, QueryResult } from "pg";
 import Database from "../Database";
 import { DAO, DatabaseBase } from "../Interface/DatabaseObjectInterface";
 import { logger } from "../../logger/logger";
@@ -10,6 +10,7 @@ export class ImageCatalogDAO extends DAO {
   public readonly width: number;
   public readonly height: number;
   public readonly name: string;
+  public readonly isDeleted: boolean;
 
   constructor(
     player_id: string,
@@ -18,6 +19,7 @@ export class ImageCatalogDAO extends DAO {
     height: number,
     name: string,
     img_catalog_id?: number,
+    isDeleted?: boolean,
   ) {
     super();
     this.img_catalog_id = img_catalog_id;
@@ -26,14 +28,22 @@ export class ImageCatalogDAO extends DAO {
     this.width = width;
     this.height = height;
     this.name = name;
+    this.isDeleted = isDeleted ? isDeleted : false;
   }
 
   getKeys(): string[] {
-    return ["player_id", "image_location", "width", "height", "name"];
+    return ["player_id", "image_location", "width", "height", "name", "is_deleted"];
     // return ["enemy_id", "image", "name"];
   }
   getValues(): any[] {
-    return [this.player_id, this.image_location, this.width, this.height, this.name];
+    return [
+      this.player_id,
+      this.image_location,
+      this.width,
+      this.height,
+      this.name,
+      this.isDeleted,
+    ];
     // return [this.enemy_id, this.image, this.name];
   }
   getIdName(): string {
@@ -61,7 +71,8 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
           IC.name as name,
           IC.img_catalog_id as img_catalog_id
         FROM public."Image_Catalog" IC
-        where player_id = $1;`;
+        WHERE IC.player_id = $1
+        AND IC.is_deleted = false;`;
     logger.debug(query);
 
     const result: QueryResult<ImageCatalogDAO> | null = await Database.getInstance()
@@ -83,7 +94,45 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
     });
   }
 
-  async selectByImageSrc(image_src: string): Promise<ImageCatalogDAO | null> {
+  // async selectByImageSrc(image_src: string): Promise<ImageCatalogDAO | null> {
+  //   const query = `
+  //       SELECT
+  //         IC.player_id as player_ID,
+  //         IC.image_location as image_location,
+  //         IC.width as width,
+  //         IC.height as height,
+  //         IC.name as name,
+  //         IC.img_catalog_id as img_catalog_id
+  //       FROM public."Image_Catalog" IC
+  //       AND IC.image_location = $1
+  //       AND IC.is_deleted = false;`;
+  //   logger.debug(query);
+  //
+  //   const result: QueryResult<ImageCatalogDAO> | null = await Database.getInstance()
+  //     .query(query, [image_src])
+  //     .catch((e) => {
+  //       logger.error({ table: this.tableName, query: query, err: e }, "Could not ***select***");
+  //       return null;
+  //     });
+  //   const rows: ImageCatalogDAO[] = result === null ? [] : result.rows;
+  //   if (rows.length > 0) {
+  //     const firstRow: ImageCatalogDAO = rows[0];
+  //     return new ImageCatalogDAO(
+  //       firstRow.player_id,
+  //       firstRow.image_location,
+  //       +firstRow.width,
+  //       +firstRow.height,
+  //       firstRow.name,
+  //       +firstRow.img_catalog_id!,
+  //     );
+  //   }
+  //   return null;
+  // }
+
+  async selectByPlayerIdAndSrc(
+    player_id: string,
+    image_src: string,
+  ): Promise<ImageCatalogDAO | null> {
     const query = `
         SELECT 
           IC.player_id as player_ID,
@@ -91,13 +140,16 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
           IC.width as width,
           IC.height as height,
           IC.name as name,
-          IC.img_catalog_id as img_catalog_id
+          IC.img_catalog_id as img_catalog_id,
+          IC.is_deleted as is_deleted
         FROM public."Image_Catalog" IC
-        where image_location = $1;`;
+        WHERE IC.image_location = $1
+        AND IC.player_id = $2
+        AND IC.is_deleted = false;`;
     logger.debug(query);
 
     const result: QueryResult<ImageCatalogDAO> | null = await Database.getInstance()
-      .query(query, [image_src])
+      .query(query, [image_src, player_id])
       .catch((e) => {
         logger.error({ table: this.tableName, query: query, err: e }, "Could not ***select***");
         return null;
@@ -115,6 +167,49 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
       );
     }
     return null;
+  }
+
+  // Returns positive number for affected rows.
+  async deleteImageByPlayerIdAndImageLocation(
+    player_id: string,
+    image_location: string,
+  ): Promise<number> {
+    const query = `
+        UPDATE public."Image_Catalog"
+        SET is_deleted = true
+        WHERE image_location = $1
+        AND player_id = $2
+        AND is_deleted = false;`;
+    logger.debug(query);
+
+    const client: PoolClient = await Database.getInstance().connect();
+    let broken: boolean = false;
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(query, [image_location, player_id]);
+      const affected = result.rowCount ?? 0;
+      if (affected > 1) {
+        throw new Error(`More than 1 row would have been removed: ${affected} affected rows`);
+      }
+      await client.query("COMMIT");
+      return affected;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {
+        broken = true;
+      });
+      logger.error(
+        {
+          table: this.tableName,
+          query: query,
+          params: { player_id: player_id, location: image_location },
+          err: err,
+        },
+        "Could not ***delete***",
+      );
+      throw err;
+    } finally {
+      client.release(broken);
+    }
   }
 
   async create(data: ImageCatalogDAO): Promise<number | null> {
@@ -140,6 +235,7 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
       return createdResultId;
     });
   }
+
   constructor() {
     super("Image_Catalog");
   }

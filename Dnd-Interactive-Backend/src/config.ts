@@ -20,7 +20,7 @@ import {
 } from "./shared/UserDetails";
 import { getUserAvatarUrl, getUserDisplayName } from "./Util/DiscordAuthenticationUtils";
 import { SanitizeImage } from "./Util/ImageUtil";
-import { sanitize } from "./Util/Utils";
+import { sanitize, ValidateAllInputs, ValidationInputType } from "./Util/Utils";
 
 const MAX_UPLOAD_BYTES: number = 100 * 1024 * 1024;
 const MAX_PAYLOAD_SIZE: number = 1024 * 1000;
@@ -274,13 +274,55 @@ export default config({
       },
     );
 
+    app.delete("/deleteItem/images", imageAuth, async (req: any, res: any): Promise<any> => {
+      try {
+        if (req.body === null) throw new Error("Empty Body");
+        // const userId = req.params.userId;
+        const userId: string = req.auth.id;
+        logger.info({ user: userId, body: req.body }, "Attempting to delete image...");
+
+        const inputList: ValidationInputType[] = [
+          { name: "image_location", type: "string", PostProcess: undefined },
+        ];
+
+        const validateParams: {
+          image_location: string;
+        } = ValidateAllInputs(req.body, inputList);
+
+        // Update the database to remove the image from image_catalog
+        const result: number =
+          await ImageCatalogDB.getInstance().deleteImageByPlayerIdAndImageLocation(
+            userId,
+            validateParams.image_location,
+          );
+
+        if (result !== 1) {
+          logger.warn(
+            { auth: auth, userId: userId, image_location: validateParams.image_location },
+            "Failed to delete image",
+          );
+          res.status(404).send();
+          return;
+        }
+
+        // Image was found in the database, lets use this information to remove the item from S3.
+        await s3Storage.delete(validateParams.image_location);
+
+        res.status(200).send();
+      } catch (e: any) {
+        logger.error({ err: e }, "Error when deleting image");
+        res.destroy(e);
+      }
+    });
+
     app.post(
       "/uploadImage/:userId",
       // auth.middleware(),
       imageAuth,
       upload.single("image"),
       async (req: any, res: any): Promise<any> => {
-        const userId: string = req.params.userId as string;
+        // const userId: string = req.params.userId as string;
+        const userId: string = req.auth.id;
         const imageId: UUID = randomUUID();
         logger.info(
           { auth: auth, userId: userId, imageId: imageId },
@@ -339,7 +381,7 @@ export default config({
 
     // If all else fails go here.
     app.use(imageAuth, (req, res) => {
-      logger.warn(
+      logger.error(
         { auth: auth, method: req.method, url: req.originalUrl },
         "Verify the url of the request is going to the correct destination.",
       );

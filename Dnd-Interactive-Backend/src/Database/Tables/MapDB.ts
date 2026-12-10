@@ -87,7 +87,7 @@ export class MapDB extends DatabaseBase<MapDAO> {
     const query = `
       UPDATE public."Map"
       SET is_deleted = true
-      WHERE id = $1
+      WHERE id = $1;
     `;
     logger.debug(query);
     const result: QueryResult<any> | null = await Database.getInstance()

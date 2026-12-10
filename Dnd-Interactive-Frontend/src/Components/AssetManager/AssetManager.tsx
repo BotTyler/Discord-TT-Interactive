@@ -27,18 +27,30 @@ export default function AssetManager() {
     }
   }, []);
 
-  const handleDeleteCallback = async (name: string, path: string): Promise<void> => {
+  const handleDeleteCallback = async (path: string, index: number): Promise<void> => {
     // Make a call to the express endpoint to requrest a delete for this specific resource.
     if (authContext === null || authContext.client === null) return;
     if (toastContext === null) return;
     const response: boolean = await authContext.client.http
-      .delete(`/deleteImage/${authContext.user.id}`, {
+      .delete(`/deleteItem/images`, {
         body: {
-          name: name,
-          path: path
+          image_location: path
         },
       }).then((value) => {
-        return value.status === 200;
+        if (value.status === 200) {
+          return true;
+        } else {
+          throw new Error("Response was not successful.");
+        }
+      }).then(() => {
+        setImgList((prev) => {
+          if (prev === null) return null;
+          return prev.filter((_item: { name: string, path: string }, idx) => {
+            return idx !== index;
+          });
+
+        });
+        return true;
       })
       .catch((e) => {
         console.error(e);
@@ -46,9 +58,9 @@ export default function AssetManager() {
       });
 
     if (response === null) {
-      toastContext.addToast("[ERROR]", "Failed to upload image", TOAST_LEVEL.ERROR);
+      toastContext.addToast("[ERROR]", "Failed to Delete image", TOAST_LEVEL.ERROR);
     } else {
-      toastContext.addToast("[SUCCESS]", "Image Uploaded!!", TOAST_LEVEL.SUCCES);
+      toastContext.addToast("[SUCCESS]", "Image Deleted!!", TOAST_LEVEL.SUCCES);
     }
   }
 
@@ -63,7 +75,7 @@ export default function AssetManager() {
         <p className="text-muted text-center mt-4">No images yet.</p>
       ) : (
         <Row xs={2} md={4} className="g-3 m-0">
-          {imgList.map((img: { name: string; path: string }) => (
+          {imgList.map((img: { name: string; path: string }, idx: number) => (
             <Col key={img.path}>
               <Card className="h-100 overflow-hidden">
                 <div className="ratio ratio-1x1 position-relative bg-light">
@@ -92,7 +104,7 @@ export default function AssetManager() {
                     variant="light"
                     className="border p-1 lh-1 text-danger"
                     aria-label={`Delete ${img.name}`}
-                    onClick={() => handleDeleteCallback(img.name, img.path)}
+                    onClick={() => handleDeleteCallback(img.path, idx)}
                   >
                     <Trash size={15} />
                   </Button>

@@ -117,7 +117,10 @@ export function RegisterSummonsStateHandler(room: StateHandlerRoom): void {
 
       // insert enemy into the database after inserting then add the enemy to the list. If the insert faild do not add the enemy.
       const imageCatalog: ImageCatalogDAO | null =
-        await ImageCatalogDB.getInstance().selectByImageSrc(validateParams.avatarUri);
+        await ImageCatalogDB.getInstance().selectByPlayerIdAndSrc(
+          player.userId,
+          validateParams.avatarUri,
+        );
 
       if (imageCatalog === null) {
         logger.warn(
@@ -204,7 +207,10 @@ export function RegisterSummonsStateHandler(room: StateHandlerRoom): void {
 
       // insert enemy into the database after inserting then add the enemy to the list. If the insert faild do not add the enemy.
       const imageCatalog: ImageCatalogDAO | null =
-        await ImageCatalogDB.getInstance().selectByImageSrc(validateParams.avatarUri);
+        await ImageCatalogDB.getInstance().selectByPlayerIdAndSrc(
+          player.userId,
+          validateParams.avatarUri,
+        );
       if (imageCatalog === null) {
         logger.warn(
           { client: client.sessionId, avatar: validateParams.avatarUri },
