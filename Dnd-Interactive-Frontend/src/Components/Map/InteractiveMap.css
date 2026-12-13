@@ -1,0 +1,5 @@
+.leaflet-container,
+.leaflet-container *,
+.leaflet-interactive {
+  cursor: none !important;
+}

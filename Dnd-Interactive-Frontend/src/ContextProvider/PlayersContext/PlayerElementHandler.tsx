@@ -30,6 +30,7 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
   const [beamDrawing, setBeamDrawing] = React.useState<BeamDrawing | null>(player.beamDrawing ?? null);
   const [isConnected, setConnected] = React.useState<boolean>(player.isConnected);
   const [statuses, setStatuses] = React.useState<CharacterStatus[]>(player.statuses);
+  const [mousePosition, setMousePosition] = React.useState<mLatLng>(player.mousePosition);
 
   const [summons, setSummons] = React.useState<Summons[]>(player.summons);
 
@@ -112,6 +113,9 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
   React.useEffect(() => {
     emitFieldChangeEvent("summons", summons);
   }, [summons]);
+  React.useEffect(() => {
+    emitFieldChangeEvent("mousePosition", mousePosition);
+  }, [mousePosition]);
 
   React.useEffect(() => {
     if (authContext.room === null) return;
@@ -183,6 +187,9 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
       setSummons([...value]);
       // setConnectedSummons([...value]);
     });
+    const mousePositionListener = roomCallbacks.listen(player, "mousePosition", (value: mLatLng) => {
+      setMousePosition(value);
+    });
 
 
     return () => {
@@ -207,6 +214,7 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
       connectionListener();
       statusesListener();
       summonsListener();
+      mousePositionListener();
     };
   }, [authContext.room, player]);
   return <>

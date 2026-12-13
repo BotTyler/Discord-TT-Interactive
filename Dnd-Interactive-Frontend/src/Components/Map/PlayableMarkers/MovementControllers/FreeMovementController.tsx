@@ -27,7 +27,7 @@ export default function FreeMovementController({ controllableUser, userType, onP
   const playerContext = usePlayers();
   const toolContext = useGameToolContext();
 
-  const [id, setId] = useState<string>(markerUser.userId ?? markerUser.id);
+  const [id, _setId] = useState<string>(markerUser.userId ?? markerUser.id);
   const [name, setName] = useState<string>(markerUser.name);
   const [avatarUri, setAvatarUri] = useState<string>(markerUser.avatarUri);
   // const [markerSize, setMarkerSize] = useState<number>(mapContext.getIconHeight());

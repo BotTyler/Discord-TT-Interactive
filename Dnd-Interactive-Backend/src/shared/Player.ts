@@ -35,6 +35,9 @@ export class Player extends Schema {
   @type([mLatLng])
   public toPosition: mLatLng[] = [];
 
+  @type(mLatLng)
+  public mousePosition: mLatLng;
+
   @type([mLatLng])
   public drawings: mLatLng[];
 
@@ -94,5 +97,6 @@ export class Player extends Schema {
     this.deathSaves = 0;
     this.isConnected = true;
     this.summons = [];
+    this.mousePosition = new mLatLng(0, 0);
   }
 }
