@@ -1,19 +1,20 @@
-import { Player } from "../../../../shared/Player";
+import { LatLng } from "leaflet";
 import React, { useEffect, useState } from "react";
+import { useGameState } from "../../../../ContextProvider/GameStateContext/GameStateProvider";
 import { usePlayers } from "../../../../ContextProvider/PlayersContext/PlayersContext";
+import { useAuthenticatedContext } from "../../../../ContextProvider/useAuthenticatedContext";
+import { Player } from "../../../../shared/Player";
+import { MapMovementType } from "../../../../shared/State";
+import { Summons } from "../../../../shared/Summons";
+import useDebounced from "../../../../Util/useDebounced";
 import DisplayArc from "../../DrawingTools/Arc/DisplayArc";
+import DisplayBeam from "../../DrawingTools/Beam/DisplayBeam";
 import DisplayCircle from "../../DrawingTools/Circle/DisplayCircle";
 import DisplayCube from "../../DrawingTools/Cube/DisplayCube";
 import DisplayLines from "../../DrawingTools/Lines/DisplayLines";
-import { useGameState } from "../../../../ContextProvider/GameStateContext/GameStateProvider";
-import { MapMovementType } from "../../../../shared/State";
-import GridMovementController from "../MovementControllers/GridMovementController";
-import { LatLng } from "leaflet";
-import { useAuthenticatedContext } from "../../../../ContextProvider/useAuthenticatedContext";
+import MouseDisplay from "../Mouse/MouseDisplay";
 import FreeMovementController from "../MovementControllers/FreeMovementController";
-import useDebounced from "../../../../Util/useDebounced";
-import DisplayBeam from "../../DrawingTools/Beam/DisplayBeam";
-import { Summons } from "../../../../shared/Summons";
+import GridMovementController from "../MovementControllers/GridMovementController";
 
 export default function PlayerMarkerList() {
   const authContext = useAuthenticatedContext();
@@ -44,12 +45,12 @@ export default function PlayerMarkerList() {
   const debouncePositionChange = useDebounced((player: Player, toPosition: LatLng) => {
     if (authContext.room === null) return;
     authContext.room.send("updatePosition", { pos: toPosition, clientToChange: player.userId });
-  }, 100)
+  }, 25)
 
   const debounceGhostPositionChange = useDebounced((player: Player, toPosition: LatLng[]) => {
     if (authContext.room === null) return;
     authContext.room.send("updatePlayerGhostPosition", { pos: toPosition, clientToChange: player.userId });
-  }, 100)
+  }, 25)
 
   const getControllerElement = (player: Player): any => {
     switch (movementType) {
@@ -71,9 +72,10 @@ export default function PlayerMarkerList() {
 
   return (
     <>
-      {Object.values(playerList).map((player, index) => {
+      {Object.values(playerList).map((player, _index) => {
         return (
           <div key={`PlayerElements-${player.userId}`}>
+            <MouseDisplay player={player} />
             <DisplayLines player={player} />
             <DisplayCube player={player} />
             <DisplayCircle player={player} />

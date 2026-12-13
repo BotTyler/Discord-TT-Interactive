@@ -156,4 +156,29 @@ export function RegisterPlayerStateHandler(room: StateHandlerRoom): void {
       logger.error({ err: error }, "Unexpected Error");
     }
   });
+
+  room.onMessage("updatePlayerMousePosition", (client: Client, data: any): void => {
+    logger.debug({ client: client.sessionId, data: data }, "Started updatingPlayerMousePosition");
+    try {
+      const inputList: ValidationInputType[] = [
+        { name: "pos", type: "object", PostProcess: undefined },
+      ];
+      const validateParams: {
+        pos: mLatLng;
+      } = ValidateAllInputs(data, inputList);
+
+      // NOTE: No authentication required as it only affects the auth user.
+
+      const player: Player | null = room.state.getPlayerBySessionId(client.sessionId);
+      if (player === null) {
+        logger.warn({ client: client.sessionId }, "Player not found in Room");
+        return;
+      }
+
+      const pos: mLatLng = new mLatLng(+validateParams.pos.lat, +validateParams.pos.lng);
+      player.mousePosition = pos;
+    } catch (error) {
+      logger.error({ err: error }, "Unexpected Error");
+    }
+  });
 }

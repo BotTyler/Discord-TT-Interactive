@@ -1,7 +1,6 @@
-import { MapData } from "../../../src/shared/Map"
 import React from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
-import { DiceRoller } from "../../Components/DiceRoller/DiceRoller";
+import { MapData } from "../../../src/shared/Map";
 import Loading from "../../Components/Loading";
 import InteractiveMap from "../../Components/Map/InteractiveMap";
 import DrawingToolbar from "../../Components/Map/Toolbar/DrawingToolbar";

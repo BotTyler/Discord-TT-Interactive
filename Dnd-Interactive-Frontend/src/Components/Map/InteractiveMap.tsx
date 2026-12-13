@@ -14,6 +14,8 @@ import PlayerMarkerList from "./PlayableMarkers/Player/PlayerMarkerList";
 import GridDisplay from "./Grid/GridDisplay";
 import DrawBeam from "./DrawingTools/Beam/DrawBeam";
 import DrawRuler from "./DrawingTools/Ruler/DrawRuler";
+import MouseTracker from "./MouseTracker/MouseTracker";
+import "./InteractiveMap.css";
 
 /**
  * Component responsible for rendering an interactive map. This will contain everything necessary for an interactive map.
@@ -58,7 +60,11 @@ export default function InteractiveMap({ map }: { map: MapData }) {
             [0, 0],
             [nMap.height, nMap.width],
           ]}
-          style={{ background: "grey", userSelect: "none" }}
+          style={{
+            background: "grey",
+            userSelect: "none",
+            cursor: "none",
+          }}
           zoomSnap={0.1}
           zoomDelta={0.1}
           fadeAnimation={false}
@@ -85,6 +91,7 @@ export default function InteractiveMap({ map }: { map: MapData }) {
           <DrawArc />
           <DrawBeam />
           <DrawRuler />
+          <MouseTracker />
         </MapContainer>
       </div>
     </>
