@@ -16,12 +16,12 @@ export default function DisplayCube({ player }: { player: Player }) {
   const toolContext = useGameToolContext();
   const authContext = useAuthenticatedContext();
 
-  const [cube, setCube] = useState<CubeDrawing | null>(players.getPlayer(player.userId)!.cubeDrawing);
+  const [cubes, setCubes] = useState<CubeDrawing[]>(players.getPlayer(player.userId)!.cubeDrawing);
   const [color, setColor] = useState<string>(player.color);
 
   useEffect(() => {
     const setValue = (value: any) => {
-      setCube(value.detail.val);
+      setCubes(value.detail.val);
     };
     const handleColorChange = (val: any) => {
       setColor(val.detail.val);
@@ -34,16 +34,26 @@ export default function DisplayCube({ player }: { player: Player }) {
     };
   }, []);
 
-  const handleRemove = () => {
+  const handleRemove = (id: string) => {
     if (authContext.room === null) return;
     switch (toolContext.curTool) {
       case Tools.DELETE:
-        authContext.room.send("removeCube", { playerId: player.userId });
+        authContext.room.send("removeCube", { playerId: player.userId, id: id });
         break;
       default:
         console.log("Nothing to handle");
     }
   };
 
-  return cube != null ? <Cube key={`CubeDraw-${player.userId}`} center={new LatLng(cube.center.lat, cube.center.lng)} color={color} radius={cube!.radius} removeCallback={handleRemove} /> : "";
+  return cubes.map((cube: CubeDrawing) => {
+    return (
+      <Cube
+        key={`CubeDraw-${player.userId}-${cube.id}`}
+        center={new LatLng(cube.center.lat, cube.center.lng)}
+        color={color}
+        radius={cube!.radius}
+        removeCallback={() => handleRemove(cube.id)}
+      />
+    )
+  })
 }

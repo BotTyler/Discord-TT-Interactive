@@ -1,5 +1,11 @@
-import { Schema, type } from "@colyseus/schema";
-import { ArcDrawing, BeamDrawing, CircleDrawing, CubeDrawing } from "./DrawingInterface";
+import { Schema, ArraySchema, type } from "@colyseus/schema";
+import {
+  ArcDrawing,
+  BeamDrawing,
+  CircleDrawing,
+  CubeDrawing,
+  LineDrawing,
+} from "./DrawingInterface";
 import { mLatLng } from "./PositionInterface";
 import { CharacterStatus } from "./StatusTypes";
 import { Summons } from "./Summons";
@@ -38,20 +44,20 @@ export class Player extends Schema {
   @type(mLatLng)
   public mousePosition: mLatLng;
 
-  @type([mLatLng])
-  public drawings: mLatLng[];
+  @type([LineDrawing])
+  public drawings: ArraySchema<LineDrawing>;
 
-  @type(CircleDrawing)
-  public circleDrawing: CircleDrawing | null;
+  @type([CircleDrawing])
+  public circleDrawing: ArraySchema<CircleDrawing>;
 
-  @type(CubeDrawing)
-  public cubeDrawing: CubeDrawing | null;
+  @type([CubeDrawing])
+  public cubeDrawing: ArraySchema<CubeDrawing>;
 
-  @type(ArcDrawing)
-  public arcDrawing: ArcDrawing | null;
+  @type([ArcDrawing])
+  public arcDrawing: ArraySchema<ArcDrawing>;
 
-  @type(BeamDrawing)
-  public beamDrawing: BeamDrawing | null;
+  @type([BeamDrawing])
+  public beamDrawing: ArraySchema<BeamDrawing>;
 
   @type("number")
   public initiative: number;
@@ -84,12 +90,12 @@ export class Player extends Schema {
     // Preset values
     this.position = new mLatLng(0, 0);
     this.color = "#" + (0x1000000 + Math.random() * 0xffffff).toString(16).substring(0, 6);
-    this.drawings = [];
     this.initiative = 0;
-    this.circleDrawing = null;
-    this.cubeDrawing = null;
-    this.arcDrawing = null;
-    this.beamDrawing = null;
+    this.drawings = new ArraySchema();
+    this.circleDrawing = new ArraySchema();
+    this.cubeDrawing = new ArraySchema();
+    this.arcDrawing = new ArraySchema();
+    this.beamDrawing = new ArraySchema();
     this.statuses = [];
     this.health = 1;
     this.totalHealth = 1;

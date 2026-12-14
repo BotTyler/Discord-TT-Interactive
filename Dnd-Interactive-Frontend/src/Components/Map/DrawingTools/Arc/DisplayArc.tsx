@@ -16,11 +16,11 @@ export default function DisplayArc({ player }: { player: Player }) {
   const toolContext = useGameToolContext();
   const authContext = useAuthenticatedContext();
 
-  const [arc, setArc] = useState<ArcDrawing | null>(players.getPlayer(player.userId)!.arcDrawing);
+  const [arcs, setArcs] = useState<ArcDrawing[]>(players.getPlayer(player.userId)!.arcDrawing);
   const [color, setColor] = useState<string>(player.color);
   useEffect(() => {
     const setValue = (value: any) => {
-      setArc(value.detail.val);
+      setArcs(value.detail.val);
     };
     const handleColorChange = (val: any) => {
       setColor(val.detail.val);
@@ -33,24 +33,25 @@ export default function DisplayArc({ player }: { player: Player }) {
     };
   }, []);
 
-  const handleRemove = () => {
+  const handleRemove = (id: string) => {
     if (authContext.room === null) return;
     switch (toolContext.curTool) {
       case Tools.DELETE:
-        authContext.room.send("removeArc", { playerId: player.userId });
+        authContext.room.send("removeArc", { playerId: player.userId, id: id });
         break;
       default:
         console.log("Nothing to handle");
     }
   };
 
-  return arc != null ?
-    <Arc
-      key={`ArcDraw-${player.userId}`}
+  return arcs.map((arc: ArcDrawing) => {
+    return <Arc
+      key={`ArcDraw-${player.userId}-${arc.id}`}
       center={new LatLng(arc.center.lat, arc.center.lng)}
       toLocation={new LatLng(arc.toLocation.lat, arc.toLocation.lng)}
       angle={arc.angle}
       color={color}
-      removeCallback={handleRemove}
-    /> : "";
+      removeCallback={() => handleRemove(arc.id)}
+    />;
+  })
 }
