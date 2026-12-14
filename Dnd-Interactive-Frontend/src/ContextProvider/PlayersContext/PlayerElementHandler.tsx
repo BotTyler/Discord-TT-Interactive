@@ -175,13 +175,11 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
     });
 
     const cubeAdd = roomCallbacks.onAdd(player, "cubeDrawing", (value: CubeDrawing) => {
-      console.log("adding cube", value);
       setCubeDrawings((prev) => {
         return [...prev, value];
       });
     });
     const cubeRemove = roomCallbacks.onRemove(player, "cubeDrawing", (value: CubeDrawing) => {
-      console.log("removing cube", value);
       setCubeDrawings((prev) => {
         return prev.filter(x => x.id !== value.id);
       });

@@ -1,7 +1,7 @@
 import { UUID } from "crypto";
 import { DivIcon, LatLng } from "leaflet";
 import { useEffect, useMemo, useState } from "react";
-import { Cursor } from "react-bootstrap-icons";
+import { HandIndex } from "react-bootstrap-icons";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Marker } from "react-leaflet";
 
@@ -34,7 +34,10 @@ export default function CursorDisplay(
   }, [size]);
 
   const divIconElement = () => {
-    return <Cursor color={markerColor} className="pe-none w-100 h-100" />
+    return <HandIndex
+      color={markerColor}
+      className="pe-none w-100 h-100"
+    />
   }
   /*
     <div className="w-100 h-100 position-relative marker-container">
@@ -45,7 +48,7 @@ export default function CursorDisplay(
     html: renderToStaticMarkup(divIconElement()),
     // iconUrl: markerAvatar,
     iconSize: [markerSize, markerSize],
-    iconAnchor: [markerSize, 0],
+    iconAnchor: [markerSize * 0.4, markerSize * 0.10],
     className: "border-none bg-transparent user-select-none",
   }), [divIconElement]);
 
