@@ -22,5 +22,11 @@ export default function Line({ positions, color, removeCallback }: { positions: 
     }
   };
 
-  return <Polyline key={`LineColor-${mColor}`} positions={positions} color={mColor} eventHandlers={{ click: handleClick }} />;
+  return <Polyline
+    key={`LineColor-${mColor}-${crypto.randomUUID()}`}
+    positions={positions}
+    color={mColor}
+    eventHandlers={{ click: handleClick }}
+    weight={3}
+  />;
 }

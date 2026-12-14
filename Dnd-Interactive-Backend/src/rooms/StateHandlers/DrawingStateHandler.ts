@@ -1,17 +1,39 @@
 import { Client } from "colyseus";
 import { softAuthenticate, ValidateAllInputs, ValidationInputType } from "../../Util/Utils";
-import { ArcDrawing, BeamDrawing, CircleDrawing, CubeDrawing } from "../../shared/DrawingInterface";
+import { logger } from "../../logger/logger";
+import {
+  ArcDrawing,
+  BeamDrawing,
+  CircleDrawing,
+  CubeDrawing,
+  LineDrawing,
+} from "../../shared/DrawingInterface";
 import { Player } from "../../shared/Player";
 import { mLatLng } from "../../shared/PositionInterface";
 import { StateHandlerRoom } from "../StateHandlerRoom";
-import { logger } from "../../logger/logger";
+
+const MAX_DRAWINGS_ALLOWED: number = +(process.env.MAX_DRAWINGS_ALLOWED ?? 10);
+const MAX_POINTS_IN_LINE: number = +(process.env.MAX_POINTS_IN_LINE ?? 3000);
 
 export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
   room.onMessage("addDrawings", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Adding Drawing");
+    logger.info({ client: client.sessionId }, "Adding Drawing");
     try {
       const inputList: ValidationInputType[] = [
-        { name: "points", type: "array", PostProcess: undefined },
+        {
+          name: "points",
+          type: "array",
+          PostProcess: (val: mLatLng[]): mLatLng[] => {
+            if (val.length <= MAX_POINTS_IN_LINE) {
+              return val;
+            }
+            logger.info(
+              { reqLength: val.length, max: MAX_POINTS_IN_LINE },
+              "Line contained too much data",
+            );
+            return val.slice(val.length - MAX_POINTS_IN_LINE);
+          },
+        },
       ];
       const validateParams: {
         points: mLatLng[];
@@ -23,21 +45,33 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         return;
       }
 
-      player.drawings = validateParams.points.map((val: { lat: number; lng: number }): mLatLng => {
-        return new mLatLng(+val.lat, +val.lng);
-      });
+      const newLinePoints: mLatLng[] = validateParams.points.map(
+        (val: { lat: number; lng: number }): mLatLng => {
+          return new mLatLng(+val.lat, +val.lng);
+        },
+      );
+
+      const lineDrawing: LineDrawing = new LineDrawing(newLinePoints);
+
+      player.drawings.push(lineDrawing);
+
+      if (player.drawings.length > MAX_DRAWINGS_ALLOWED) {
+        logger.info({ player: player.userId }, "Too Many Drawings, removing oldest.");
+        player.drawings.shift();
+      }
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
   });
   room.onMessage("removeDrawing", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Removing Drawing");
+    logger.info({ client: client.sessionId }, "Removing Drawing");
     try {
       const inputList: ValidationInputType[] = [
         { name: "playerId", type: "string", PostProcess: undefined },
+        { name: "id", type: "string", PostProcess: undefined },
       ];
 
-      const validateParams: { playerId: string } = ValidateAllInputs(data, inputList);
+      const validateParams: { playerId: string; id: string } = ValidateAllInputs(data, inputList);
 
       if (!softAuthenticate(client.sessionId, validateParams.playerId, room)) {
         logger.warn({ client: client.sessionId }, "Player not authenticated for this action");
@@ -50,7 +84,8 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         return;
       }
 
-      player.drawings = [];
+      const foundIndex: number = player.drawings.findIndex((d) => d.id === validateParams.id);
+      player.drawings.splice(foundIndex, 1);
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
@@ -58,7 +93,7 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
 
   // Cube Drawings
   room.onMessage("addCube", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Adding Cube");
+    logger.info({ client: client.sessionId }, "Adding Cube");
     try {
       const inputList: ValidationInputType[] = [
         { name: "center", type: "object", PostProcess: undefined },
@@ -79,20 +114,27 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
       const center: mLatLng = new mLatLng(+validateParams.center.lat, +validateParams.center.lng);
       const radius: number = validateParams.radius;
 
-      player.cubeDrawing = new CubeDrawing(center, radius);
+      const cube: CubeDrawing = new CubeDrawing(center, radius);
+      player.cubeDrawing.push(cube);
+
+      if (player.cubeDrawing.length > MAX_DRAWINGS_ALLOWED) {
+        logger.info({ player: player.userId }, "Too Many Cubes, removing oldest.");
+        player.cubeDrawing.shift();
+      }
     } catch (error) {
       logger.error({ err: error }, "Unexpected error");
     }
   });
 
   room.onMessage("removeCube", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Remove Cube");
+    logger.info({ client: client.sessionId }, "Remove Cube");
     try {
       const inputList: ValidationInputType[] = [
         { name: "playerId", type: "string", PostProcess: undefined },
+        { name: "id", type: "string", PostProcess: undefined },
       ];
 
-      const validateParams: { playerId: string } = ValidateAllInputs(data, inputList);
+      const validateParams: { playerId: string; id: string } = ValidateAllInputs(data, inputList);
 
       if (!softAuthenticate(client.sessionId, validateParams.playerId, room)) {
         logger.warn({ client: client.sessionId }, "Client not authenticated for this action");
@@ -104,7 +146,8 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         logger.warn({ client: client.sessionId }, "Player is not found within this Room");
         return;
       }
-      player.cubeDrawing = null;
+      const foundIndex: number = player.cubeDrawing.findIndex((d) => d.id === validateParams.id);
+      player.cubeDrawing.splice(foundIndex, 1);
     } catch (error) {
       logger.error({ err: error }, "Unexpected error");
     }
@@ -112,7 +155,7 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
 
   // Circle Drawings
   room.onMessage("addCircle", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Add Circle");
+    logger.info({ client: client.sessionId }, "Add Circle");
     try {
       const inputList: ValidationInputType[] = [
         { name: "center", type: "object", PostProcess: undefined },
@@ -133,20 +176,27 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
       const center: mLatLng = new mLatLng(+validateParams.center.lat, +validateParams.center.lng);
       const radius: number = validateParams.radius;
 
-      player.circleDrawing = new CircleDrawing(center, radius);
+      const circle: CircleDrawing = new CircleDrawing(center, radius);
+      player.circleDrawing.push(circle);
+
+      if (player.circleDrawing.length > MAX_DRAWINGS_ALLOWED) {
+        logger.info({ player: player.userId }, "Too Many Circles, removing oldest.");
+        player.circleDrawing.shift();
+      }
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
   });
 
   room.onMessage("removeCircle", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Remove Circle");
+    logger.info({ client: client.sessionId }, "Remove Circle");
     try {
       const inputList: ValidationInputType[] = [
         { name: "playerId", type: "string", PostProcess: undefined },
+        { name: "id", type: "string", PostProcess: undefined },
       ];
 
-      const validateParams: { playerId: string } = ValidateAllInputs(data, inputList);
+      const validateParams: { playerId: string; id: string } = ValidateAllInputs(data, inputList);
 
       if (!softAuthenticate(client.sessionId, validateParams.playerId, room)) {
         logger.warn({ client: client.sessionId }, "Client is not authenticated for this action");
@@ -159,7 +209,8 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         return;
       }
 
-      player.circleDrawing = null;
+      const foundIndex: number = player.circleDrawing.findIndex((d) => d.id === validateParams.id);
+      player.circleDrawing.splice(foundIndex, 1);
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
@@ -167,7 +218,7 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
 
   // Arc Drawings
   room.onMessage("addArc", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Add Arc");
+    logger.info({ client: client.sessionId }, "Add Arc");
     try {
       const inputList: ValidationInputType[] = [
         { name: "center", type: "object", PostProcess: undefined },
@@ -194,20 +245,27 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
       );
       const angle: number = validateParams.angle;
 
-      player.arcDrawing = new ArcDrawing(center, toLocation, angle);
+      const arc: ArcDrawing = new ArcDrawing(center, toLocation, angle);
+      player.arcDrawing.push(arc);
+
+      if (player.arcDrawing.length > MAX_DRAWINGS_ALLOWED) {
+        logger.info({ player: player.userId }, "Too Many Arcs, removing oldest.");
+        player.arcDrawing.shift();
+      }
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
   });
 
   room.onMessage("removeArc", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Remove Arc");
+    logger.info({ client: client.sessionId }, "Remove Arc");
     try {
       const inputList: ValidationInputType[] = [
         { name: "playerId", type: "string", PostProcess: undefined },
+        { name: "id", type: "string", PostProcess: undefined },
       ];
 
-      const validateParams: { playerId: string } = ValidateAllInputs(data, inputList);
+      const validateParams: { playerId: string; id: string } = ValidateAllInputs(data, inputList);
 
       if (!softAuthenticate(client.sessionId, validateParams.playerId, room)) {
         logger.warn({ client: client.sessionId }, "Client is not authenticated for this action");
@@ -220,7 +278,8 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         return;
       }
 
-      player.arcDrawing = null;
+      const foundIndex: number = player.arcDrawing.findIndex((d) => d.id === validateParams.id);
+      player.arcDrawing.splice(foundIndex, 1);
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
@@ -228,7 +287,7 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
 
   // Beam Drawings
   room.onMessage("addBeam", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Add Beam");
+    logger.info({ client: client.sessionId }, "Add Beam");
     try {
       const inputList: ValidationInputType[] = [
         { name: "start", type: "object", PostProcess: undefined },
@@ -252,20 +311,27 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
       const end: mLatLng = new mLatLng(+validateParams.end.lat, +validateParams.end.lng);
       const width: number = validateParams.width;
 
-      player.beamDrawing = new BeamDrawing(start, end, width);
+      const beam: BeamDrawing = new BeamDrawing(start, end, width);
+      player.beamDrawing.push(beam);
+
+      if (player.beamDrawing.length > MAX_DRAWINGS_ALLOWED) {
+        logger.info({ player: player.userId }, "Too Many Beams, removing oldest.");
+        player.beamDrawing.shift();
+      }
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }
   });
 
   room.onMessage("removeBeam", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Remove Beam");
+    logger.info({ client: client.sessionId }, "Remove Beam");
     try {
       const inputList: ValidationInputType[] = [
         { name: "playerId", type: "string", PostProcess: undefined },
+        { name: "id", type: "string", PostProcess: undefined },
       ];
 
-      const validateParams: { playerId: string } = ValidateAllInputs(data, inputList);
+      const validateParams: { playerId: string; id: string } = ValidateAllInputs(data, inputList);
 
       if (!softAuthenticate(client.sessionId, validateParams.playerId, room)) {
         logger.warn({ client: client.sessionId }, "Client is not authenticated for this action");
@@ -278,7 +344,8 @@ export function RegisterDrawingStateHandler(room: StateHandlerRoom): void {
         return;
       }
 
-      player.beamDrawing = null;
+      const foundIndex: number = player.beamDrawing.findIndex((d) => d.id === validateParams.id);
+      player.beamDrawing.splice(foundIndex, 1);
     } catch (error) {
       logger.error({ err: error }, "Unexpected Error");
     }

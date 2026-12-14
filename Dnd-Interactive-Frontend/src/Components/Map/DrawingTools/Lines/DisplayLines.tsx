@@ -6,6 +6,7 @@ import { Tools, useGameToolContext } from "../../../../ContextProvider/GameToolP
 import { usePlayers } from "../../../../ContextProvider/PlayersContext/PlayersContext";
 import { useAuthenticatedContext } from "../../../../ContextProvider/useAuthenticatedContext";
 import Line from "./Line";
+import { LineDrawing } from "../../../../shared/DrawingInterface";
 
 /**
  * React Component that displays all lines from a player that are registered with the server.
@@ -16,7 +17,7 @@ export default function DisplayLines({ player }: { player: Player }) {
   const toolContext = useGameToolContext();
   const authContext = useAuthenticatedContext();
 
-  const [lines, setLines] = useState<mLatLng[]>(players.getPlayer(player.userId)!.drawings);
+  const [lines, setLines] = useState<LineDrawing[]>(players.getPlayer(player.userId)!.drawings);
   const [color, setColor] = useState<string>(player.color);
   useEffect(() => {
     const setLine = (value: any) => {
@@ -33,29 +34,30 @@ export default function DisplayLines({ player }: { player: Player }) {
     };
   }, []);
 
-  const handleRemove = () => {
+  const handleRemove = (id: string) => {
     if (authContext.room === null) return;
     switch (toolContext.curTool) {
       case Tools.DELETE:
-        authContext.room.send("removeDrawing", { playerId: player.userId });
+        authContext.room.send("removeDrawing", { playerId: player.userId, id: id });
         break;
       default:
         console.log("Nothing to handle");
     }
   };
 
-  return (
-    <>
-      {
-        <Line
-          key={`LineDraw-${player.userId}`}
-          positions={lines.map((coord: mLatLng) => {
-            return L.latLng(coord.lat, coord.lng);
-          })}
-          color={color}
-          removeCallback={handleRemove}
-        />
-      }
-    </>
-  );
+
+  return lines.map((line: LineDrawing) => {
+    return (
+      <Line
+        key={`LineDraw-${player.userId}-${line.id}`}
+        positions={line.points.map((coord: mLatLng) => {
+          return L.latLng(coord.lat, coord.lng);
+        })}
+        color={color}
+        removeCallback={() => handleRemove(line.id)}
+      />
+    )
+
+  });
+
 }

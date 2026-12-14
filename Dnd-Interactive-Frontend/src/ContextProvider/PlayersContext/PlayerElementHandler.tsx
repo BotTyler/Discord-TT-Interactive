@@ -1,4 +1,4 @@
-import { ArcDrawing, BeamDrawing, CircleDrawing, CubeDrawing } from "../../../src/shared/DrawingInterface";
+import { ArcDrawing, BeamDrawing, CircleDrawing, CubeDrawing, LineDrawing } from "../../../src/shared/DrawingInterface";
 import { mLatLng } from "../../../src/shared/PositionInterface";
 import { Player } from "../../../src/shared/Player";
 import React from "react";
@@ -23,11 +23,11 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
   const [totalHealth, setTotalHealth] = React.useState<number>(player.totalHealth);
   const [deathSaves, setDeathSaves] = React.useState<number>(player.deathSaves);
   const [lifeSaves, setLifeSaves] = React.useState<number>(player.lifeSaves);
-  const [drawings, setDrawings] = React.useState<mLatLng[]>(player.drawings);
-  const [cubeDrawings, setCubeDrawings] = React.useState<CubeDrawing | null>(player.cubeDrawing ?? null);
-  const [circleDrawings, setCircleDrawings] = React.useState<CircleDrawing | null>(player.circleDrawing ?? null);
-  const [arcDrawings, setArcDrawings] = React.useState<ArcDrawing | null>(player.arcDrawing ?? null);
-  const [beamDrawing, setBeamDrawing] = React.useState<BeamDrawing | null>(player.beamDrawing ?? null);
+  const [drawings, setDrawings] = React.useState<LineDrawing[]>([]);
+  const [cubeDrawings, setCubeDrawings] = React.useState<CubeDrawing[]>([]);
+  const [circleDrawings, setCircleDrawings] = React.useState<CircleDrawing[]>([]);
+  const [arcDrawings, setArcDrawings] = React.useState<ArcDrawing[]>([]);
+  const [beamDrawing, setBeamDrawing] = React.useState<BeamDrawing[]>([]);
   const [isConnected, setConnected] = React.useState<boolean>(player.isConnected);
   const [statuses, setStatuses] = React.useState<CharacterStatus[]>(player.statuses);
   const [mousePosition, setMousePosition] = React.useState<mLatLng>(player.mousePosition);
@@ -162,21 +162,62 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
     const lifeSavesListener = roomCallbacks.listen(player, "lifeSaves", (value: number) => {
       setLifeSaves(value);
     });
-    const drawingsListener = roomCallbacks.listen(player, "drawings", (value: mLatLng[]) => {
-      setDrawings(value);
+
+    const drawingsAdd = roomCallbacks.onAdd(player, "drawings", (value: LineDrawing) => {
+      setDrawings((prev) => {
+        return [...prev, value];
+      });
     });
-    const cubeDrawingListener = roomCallbacks.listen(player, "cubeDrawing", (value: CubeDrawing | null) => {
-      setCubeDrawings(value ?? null);
+    const drawingsRemove = roomCallbacks.onRemove(player, "drawings", (value: LineDrawing) => {
+      setDrawings((prev) => {
+        return prev.filter(x => x.id !== value.id);
+      });
     });
-    const circleDrawingListener = roomCallbacks.listen(player, "circleDrawing", (value: CircleDrawing | null) => {
-      setCircleDrawings(value ?? null);
+
+    const cubeAdd = roomCallbacks.onAdd(player, "cubeDrawing", (value: CubeDrawing) => {
+      setCubeDrawings((prev) => {
+        return [...prev, value];
+      });
     });
-    const arcDrawingListener = roomCallbacks.listen(player, "arcDrawing", (value: ArcDrawing | null) => {
-      setArcDrawings(value ?? null);
+    const cubeRemove = roomCallbacks.onRemove(player, "cubeDrawing", (value: CubeDrawing) => {
+      setCubeDrawings((prev) => {
+        return prev.filter(x => x.id !== value.id);
+      });
     });
-    const beamDrawingListener = roomCallbacks.listen(player, "beamDrawing", (value: BeamDrawing | null) => {
-      setBeamDrawing(value ?? null);
+
+    const circleAdd = roomCallbacks.onAdd(player, "circleDrawing", (value: CircleDrawing) => {
+      setCircleDrawings((prev) => {
+        return [...prev, value];
+      });
     });
+    const circleRemove = roomCallbacks.onRemove(player, "circleDrawing", (value: CircleDrawing) => {
+      setCircleDrawings((prev) => {
+        return prev.filter(x => x.id !== value.id);
+      });
+    });
+
+    const arcAdd = roomCallbacks.onAdd(player, "arcDrawing", (value: ArcDrawing) => {
+      setArcDrawings((prev) => {
+        return [...prev, value];
+      });
+    });
+    const arcRemove = roomCallbacks.onRemove(player, "arcDrawing", (value: ArcDrawing) => {
+      setArcDrawings((prev) => {
+        return prev.filter(x => x.id !== value.id);
+      });
+    });
+
+    const beamAdd = roomCallbacks.onAdd(player, "beamDrawing", (value: BeamDrawing) => {
+      setBeamDrawing((prev) => {
+        return [...prev, value];
+      });
+    });
+    const beamRemove = roomCallbacks.onRemove(player, "beamDrawing", (value: BeamDrawing) => {
+      setBeamDrawing((prev) => {
+        return prev.filter(x => x.id !== value.id);
+      });
+    });
+
     const connectionListener = roomCallbacks.listen(player, "isConnected", (value: boolean) => {
       setConnected(value);
     });
@@ -206,11 +247,18 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
       totalHealthListener();
       deathSavesListener();
       lifeSavesListener();
-      drawingsListener();
-      cubeDrawingListener();
-      circleDrawingListener();
-      arcDrawingListener();
-      beamDrawingListener();
+
+      drawingsAdd();
+      drawingsRemove();
+      cubeAdd();
+      cubeRemove();
+      circleAdd();
+      circleRemove();
+      arcAdd();
+      arcRemove();
+      beamAdd();
+      beamRemove();
+
       connectionListener();
       statusesListener();
       summonsListener();

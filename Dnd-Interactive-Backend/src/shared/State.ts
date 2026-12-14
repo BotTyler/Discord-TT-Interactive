@@ -78,11 +78,11 @@ export class State extends Schema {
       player.position = new mLatLng(0, 0);
       player.statuses = [];
       player.summons = [];
-      player.drawings = [];
-      player.arcDrawing = null;
-      player.beamDrawing = null;
-      player.circleDrawing = null;
-      player.cubeDrawing = null;
+      player.drawings.clear();
+      player.arcDrawing.clear();
+      player.beamDrawing.clear();
+      player.circleDrawing.clear();
+      player.cubeDrawing.clear();
       player.deathSaves = 0;
       player.lifeSaves = 0;
       player.health = player.totalHealth;

@@ -14,13 +14,13 @@ export default function DisplayBeam({ player }: { player: Player }) {
   const authContext = useAuthenticatedContext();
   const mapContext = useGameState();
 
-  const [beam, setBeam] = useState<BeamDrawing | null>(players.getPlayer(player.userId)!.beamDrawing);
+  const [beams, setBeams] = useState<BeamDrawing[]>(players.getPlayer(player.userId)!.beamDrawing);
   const [playerSize, setPlayerSize] = useState<number>(mapContext.getIconHeight());
   const [color, setColor] = useState<string>(player.color);
 
   useEffect(() => {
     const setValue = (value: any) => {
-      setBeam(value.detail.val);
+      setBeams(value.detail.val);
     };
     const handleColorChange = (val: any) => {
       setColor(val.detail.val);
@@ -38,21 +38,27 @@ export default function DisplayBeam({ player }: { player: Player }) {
     };
   }, []);
 
-  const handleRemove = () => {
+  const handleRemove = (id: string) => {
     if (authContext.room === null) return;
     switch (toolContext.curTool) {
       case Tools.DELETE:
-        authContext.room.send("removeBeam", { playerId: player.userId });
+        authContext.room.send("removeBeam", { playerId: player.userId, id: id });
         break;
       default:
         console.log("Nothing to handle");
     }
   };
 
-  return beam != null ? (<Beam key={`BeamDrawing-${player.userId}`}
-    start={new LatLng(beam.start.lat, beam.start.lng)}
-    end={new LatLng(beam.end.lat, beam.end.lng)}
-    width={beam.width}
-    playerSize={playerSize}
-    color={color} removeCallback={handleRemove} />) : "";
+  return beams.map((beam: BeamDrawing) => {
+    return (
+      <Beam key={`BeamDrawing-${player.userId}-${beam.id}`}
+        start={new LatLng(beam.start.lat, beam.start.lng)}
+        end={new LatLng(beam.end.lat, beam.end.lng)}
+        width={beam.width}
+        playerSize={playerSize}
+        color={color} removeCallback={() => handleRemove(beam.id)} />
+    )
+  })
+
+
 }

@@ -16,11 +16,11 @@ export default function DisplayCircle({ player }: { player: Player }) {
   const toolContext = useGameToolContext();
   const authContext = useAuthenticatedContext();
 
-  const [circle, setCircle] = useState<CircleDrawing | null>(players.getPlayer(player.userId)!.circleDrawing);
+  const [circles, setCircles] = useState<CircleDrawing[]>(players.getPlayer(player.userId)!.circleDrawing);
   const [color, setColor] = useState<string>(player.color);
   useEffect(() => {
     const setValue = (value: any) => {
-      setCircle(value.detail.val);
+      setCircles(value.detail.val);
     };
     const handleColorChange = (val: any) => {
       setColor(val.detail.val);
@@ -33,16 +33,25 @@ export default function DisplayCircle({ player }: { player: Player }) {
     };
   }, []);
 
-  const handleRemove = () => {
+  const handleRemove = (id: string) => {
     if (authContext.room === null) return;
     switch (toolContext.curTool) {
       case Tools.DELETE:
-        authContext.room.send("removeCircle", { playerId: player.userId });
+        authContext.room.send("removeCircle", { playerId: player.userId, id: id });
         break;
       default:
         console.log("Nothing to handle");
     }
   };
 
-  return circle != null ? <Circle key={`CircleDraw-${player.userId}`} center={new LatLng(circle!.center.lat, circle!.center.lng)} color={color} radius={circle!.radius} removeCallback={handleRemove} /> : "";
+  return circles.map((circle: CircleDrawing) => {
+    return (
+      <Circle
+        key={`CircleDraw-${player.userId}-${circle.id}`}
+        center={new LatLng(circle!.center.lat, circle!.center.lng)}
+        color={color}
+        radius={circle!.radius}
+        removeCallback={() => handleRemove(circle.id)} />
+    );
+  })
 }

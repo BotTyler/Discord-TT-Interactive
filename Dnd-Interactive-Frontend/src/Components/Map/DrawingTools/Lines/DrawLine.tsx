@@ -6,6 +6,7 @@ import { DrawingTools, useDrawingGameToolContext } from "../../../../ContextProv
 import { useAuthenticatedContext } from "../../../../ContextProvider/useAuthenticatedContext";
 import Line from "./Line";
 
+const MAX_POINTS_IN_LINE: number = 3000;
 /**
  * This component will handle the drawing of lines and syncronization with the colyseus server.
  * This component should be instantiated once within a interactive react-leaflet map.
@@ -14,7 +15,7 @@ export default function DrawLine({ player }: { player: Player }) {
   const authContext = useAuthenticatedContext();
   const drawingToolContext = useDrawingGameToolContext();
 
-  const [current, setCurrentLine] = useState<LatLng[] | undefined>(undefined);
+  const [current, setCurrentLine] = useState<LatLng[] | null>(null);
   const [color, setColor] = useState<string>(player.color);
   useEffect(() => {
     const handleColorChange = (val: any) => {
@@ -36,20 +37,25 @@ export default function DrawLine({ player }: { player: Player }) {
       });
     },
     mousemove: (e: LeafletMouseEvent) => {
-      if (current === undefined) return;
-      setCurrentLine((prev) => {
-        return [...prev!, e.latlng];
+      setCurrentLine((prev: LatLng[] | null) => {
+        if (prev === null) return null;
+        const newLine: LatLng[] = [...prev, e.latlng];
+        if (newLine.length <= MAX_POINTS_IN_LINE) {
+          return newLine;
+        }
+
+        return newLine.slice(newLine.length - MAX_POINTS_IN_LINE);
       });
     },
     mouseup: (e: LeafletMouseEvent) => {
       if (drawingToolContext.curTool !== DrawingTools.FREE) return;
-      if (current === undefined) return;
 
       setCurrentLine((prev) => {
-        if (authContext.room === null) return;
+        if (authContext.room === null) return null;
+        if (current === null) return null;
         const insert = [...prev!, e.latlng];
         authContext.room.send("addDrawings", { points: insert });
-        return undefined;
+        return null;
       });
     },
     contextmenu: (e) => {

@@ -70,7 +70,7 @@ export function ValidateAllInputs(
   reqInputs: Record<string, any>,
   validInputs: ValidationInputType[],
 ): any {
-  logger.info(
+  logger.trace(
     { reqInputs: reqInputs, validInputs: validInputs },
     "Starting Endpoint Request Validation",
   );
