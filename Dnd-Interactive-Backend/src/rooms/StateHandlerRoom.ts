@@ -1,22 +1,18 @@
 import { Client, Room } from "colyseus";
 import { PlayerDAO, PlayerDB } from "../Database/Tables/PlayerDB";
-import { mLatLng } from "../shared/PositionInterface";
-import { IState, State } from "../shared/State";
-import { CharacterStatus } from "../shared/StatusTypes";
-import { Summons } from "../shared/Summons";
-import { saveState, ValidateAllInputs, ValidationInputType } from "../Util/Utils";
+import { logger } from "../logger/logger";
 import { Player } from "../shared/Player";
+import { IState, State } from "../shared/State";
+import { saveState, ValidateAllInputs, ValidationInputType } from "../Util/Utils";
 import { RegisterAssetStateHandler } from "./StateHandlers/AssetStateHandler";
 import { RegisterDrawingStateHandler } from "./StateHandlers/DrawingStateHandler";
 import { RegisterEnemyStateHandler } from "./StateHandlers/EnemyStateHandler";
 import { RegisterGameStateHandler } from "./StateHandlers/GameStateHandler";
 import { RegisterMapStateHandler } from "./StateHandlers/MapStateHandler";
-import { RegisterPlayerStateHandler } from "./StateHandlers/PlayerStateHandler";
-import { RegisterSummonsStateHandler } from "./StateHandlers/SummonsStateHandler";
-import { PlayerSaveState, ShJoinInterface } from "../shared/LoadDataInterfaces";
-import { RegisterSaveAndLoadStateHandler } from "./StateHandlers/SaveAndLoadStateHandler";
 import { RegisterMessageStateHandler } from "./StateHandlers/MessageStateHandler";
-import { logger } from "../logger/logger";
+import { RegisterPlayerStateHandler } from "./StateHandlers/PlayerStateHandler";
+import { RegisterSaveAndLoadStateHandler } from "./StateHandlers/SaveAndLoadStateHandler";
+import { RegisterSummonsStateHandler } from "./StateHandlers/SummonsStateHandler";
 
 export class StateHandlerRoom extends Room {
   maxClients = 1000;
@@ -106,19 +102,27 @@ export class StateHandlerRoom extends Room {
       } = ValidateAllInputs(options, inputList);
 
       // Validation Complete Lets insert into the database and create the player
-      PlayerDB.getInstance().create(new PlayerDAO(validateParams.userId, validateParams.name));
-      const player: Player | null = this.state.getPlayerByUserId(validateParams.userId);
+      PlayerDB.getInstance().create(
+        new PlayerDAO(validateParams.userId, validateParams.name, validateParams.avatarUri),
+      );
+      const player: Player | null = this.state.getPlayerByUserId(validateParams.userId); // Check if user already is registered in the room
       this.state.sessionToUserId[`${client.sessionId}`] = validateParams.userId;
 
       if (player !== null) {
         logger.info(
-          { client: client.sessionId },
-          "Client was already present in the room. Removing existing record for new connection.",
+          { player: player.userId },
+          "Player with userId already present in room. Reusing Player object with connected user.",
         );
         player.isConnected = true;
 
         // Remove the OLD sessionid information from the corresponding arrays;
-        delete this.state.sessionToUserId[player.sessionId];
+        if (player.sessionId !== null) {
+          logger.info(
+            { player: player.userId },
+            "Player was already present in room, removing stale session id",
+          );
+          delete this.state.sessionToUserId[player.sessionId];
+        }
 
         // Set the player with updated information. Stuff like the avatar uri and nickname which could change.
         player.name = validateParams.name;
@@ -130,14 +134,6 @@ export class StateHandlerRoom extends Room {
       // A whole new player is being introduced.
       // See if the current save has some information we can utilize.
       logger.info("Player not present. Determining if player was present on previous save");
-      const playerSaveData: PlayerSaveState | null =
-        this.state.lastSavedPlayerContext.find(
-          (element: PlayerSaveState): boolean => element.player_id === validateParams.userId,
-        ) ?? null;
-
-      const summonsSavedData: ShJoinInterface[] = this.state.lastSavedSummonsContext.filter(
-        (ele: ShJoinInterface): boolean => ele.player_id === validateParams.userId,
-      );
 
       const createdPlayer: Player = new Player({
         name: validateParams.name,
@@ -145,44 +141,8 @@ export class StateHandlerRoom extends Room {
         avatarUri: validateParams.avatarUri,
         sessionId: client.sessionId,
       });
-      if (playerSaveData !== null) {
-        // console.log(playerSaveData);
-        createdPlayer.position = new mLatLng(
-          +playerSaveData.position_lat,
-          +playerSaveData.position_lng,
-        );
-        createdPlayer.initiative = +playerSaveData.initiative;
-        createdPlayer.health = +playerSaveData.health;
-        createdPlayer.totalHealth = +playerSaveData.total_health;
-        createdPlayer.deathSaves = +playerSaveData.death_saves;
-        createdPlayer.lifeSaves = +playerSaveData.life_saves;
-        createdPlayer.statuses = playerSaveData.statuses.map(
-          (stat: string): CharacterStatus => new CharacterStatus(stat),
-        );
-      }
 
-      summonsSavedData.forEach((ele: ShJoinInterface): void => {
-        const savedSummon: Summons = new Summons({
-          id: ele.summons_id,
-          player_id: createdPlayer.userId,
-          avatarUri: ele.image_location,
-          color: createdPlayer.color,
-          name: ele.name,
-          size_category: ele.size_category,
-        });
-
-        savedSummon.position = new mLatLng(+ele.position_lat, +ele.position_lng);
-        savedSummon.health = +ele.health;
-        savedSummon.totalHealth = +ele.total_health;
-        savedSummon.deathSaves = +ele.death_saves;
-        savedSummon.lifeSaves = +ele.life_saves;
-        savedSummon.isVisible = ele.is_visible;
-        savedSummon.statuses = ele.statuses.map(
-          (stat: string): CharacterStatus => new CharacterStatus(stat),
-        );
-
-        createdPlayer.summons = [...createdPlayer.summons, savedSummon];
-      });
+      createdPlayer.isConnected = true;
 
       this.state.players.set(validateParams.userId, createdPlayer);
     } catch (error) {

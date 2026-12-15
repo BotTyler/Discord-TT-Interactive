@@ -167,13 +167,26 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       room.state.map = map;
 
       // load player data.
-      room.state.lastSavedPlayerContext = playerStates; // In case a user joins late stash these results.
       playerStates.forEach((playerState: PlayerSaveState): void => {
-        const player: Player | null = room.state.getPlayerByUserId(playerState.player_id);
+        let player: Player | null = room.state.getPlayerByUserId(playerState.player_id) ?? null;
         if (player === null) {
-          // Player has not joined yet.
-          return;
+          logger.info(
+            { player: playerState.player_id, player_name: playerState.player_name },
+            "Player is not present creaing a dummy player",
+          );
+          player = new Player({
+            userId: playerState.player_id,
+            name: playerState.player_name,
+            avatarUri: playerState.player_avatar,
+            sessionId: null,
+          });
+          player.isConnected = false;
+          room.state.players.set(playerState.player_id, player);
         }
+        // if (player === null) {
+        //   // Player has not joined yet.
+        //   return;
+        // }
 
         player.position = new mLatLng(playerState.position_lat, playerState.position_lng);
         player.initiative = playerState.initiative;
@@ -183,11 +196,14 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       });
 
       // Load the summons data
-      room.state.lastSavedSummonsContext = summonsState; // Since summons are a subset in Player also stash these results.
       summonsState.forEach((summonState: ShJoinInterface): void => {
         const player: Player | null = room.state.getPlayerByUserId(summonState.player_id);
         if (player === null) {
           // Player has not joined yet.
+          logger.warn(
+            { player: summonState.player_id, history_id: validateParams.history_id },
+            "Somehow the player is not present and a summons list was gathered for that player!!! The player should have been created whether or not it was present in the room when the map was loaded.",
+          );
           return;
         }
 

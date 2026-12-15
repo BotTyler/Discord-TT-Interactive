@@ -13,7 +13,6 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
   const [userId, setUserId] = React.useState<string>(player.userId);
   const [avatar, setAvatar] = React.useState<string>(player.avatarUri);
   const [name, setName] = React.useState<string>(player.name);
-  const [sessionId, setSessionId] = React.useState<string>(player.sessionId);
   const [isHost, setIsHost] = React.useState<boolean>(player.isHost);
   const [color, setColor] = React.useState<string>(player.color);
   const [initiative, setInitiative] = React.useState<number>(player.initiative);
@@ -54,9 +53,6 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
   React.useEffect(() => {
     emitFieldChangeEvent("name", name);
   }, [name]);
-  React.useEffect(() => {
-    emitFieldChangeEvent("sessionId", sessionId);
-  }, [sessionId]);
   React.useEffect(() => {
     emitFieldChangeEvent("isHost", isHost);
   }, [isHost]);
@@ -131,9 +127,6 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
     });
     const nameListener = roomCallbacks.listen(player, "name", (value: string) => {
       setName(value);
-    });
-    const sessionIdListener = roomCallbacks.listen(player, "sessionId", (value: string) => {
-      setSessionId(value);
     });
     const isHostListener = roomCallbacks.listen(player, "isHost", (value: boolean) => {
       setIsHost(value);
@@ -237,7 +230,6 @@ export default function PlayerElementHandler({ player, onValueChanged }: { playe
       userIdListener();
       avatarListener();
       nameListener();
-      sessionIdListener();
       isHostListener();
       colorListener();
       initiativeListener();

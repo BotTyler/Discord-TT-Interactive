@@ -3,7 +3,6 @@ import { MARKER_SIZE_CATEGORIES } from "./MarkerOptions";
 export interface PlayerSaveState {
   pmh_id: number;
   history_id: number;
-  player_id: string;
   position_lat: number;
   position_lng: number;
   initiative: number;
@@ -12,6 +11,9 @@ export interface PlayerSaveState {
   death_saves: number;
   life_saves: number;
   statuses: string[];
+  player_id: string;
+  player_name: string;
+  player_avatar: string;
 }
 
 export interface ShJoinInterface {

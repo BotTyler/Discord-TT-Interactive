@@ -6,18 +6,20 @@ import { logger } from "../../logger/logger";
 export class PlayerDAO extends DAO {
   private id: string;
   private name: string;
+  private avatar_uri: string;
 
-  constructor(id: string, name: string) {
+  constructor(id: string, name: string, avatar_uri: string) {
     super();
     this.id = id;
     this.name = name;
+    this.avatar_uri = avatar_uri;
   }
 
   getKeys(): string[] {
-    return [this.getIdName(), "name"];
+    return [this.getIdName(), "name", "avatar_uri"];
   }
   getValues(): any[] {
-    return [this.getIdValue(), this.name];
+    return [this.getIdValue(), this.name, this.avatar_uri];
   }
   getIdName(): string {
     return "user_id";
@@ -38,7 +40,12 @@ export class PlayerDB extends DatabaseBase<PlayerDAO> {
     const values = data.getValues();
     const placeholders = data.getPlaceHolders();
 
-    const query = `INSERT INTO public."Player" (${keys.join(", ")}) VALUES (${placeholders.join(", ")}) ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name RETURNING ${data.getIdName()} as id;`;
+    const query = `INSERT INTO public."Player" (${keys.join(", ")}) 
+        VALUES (${placeholders.join(", ")}) 
+        ON CONFLICT (user_id) 
+          DO UPDATE SET name = EXCLUDED.name,
+          avatar_uri = EXCLUDED.avatar_uri
+        RETURNING ${data.getIdName()} as id;`;
     logger.debug(query);
 
     const result: QueryResult<{ id: number }> | null = await Database.getInstance()

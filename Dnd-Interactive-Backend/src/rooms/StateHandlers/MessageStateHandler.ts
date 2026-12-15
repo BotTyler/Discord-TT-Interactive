@@ -64,7 +64,7 @@ export function RegisterMessageStateHandler(room: StateHandlerRoom): void {
       validateParams.playerIds.forEach((x: string): void => {
         // we need to grab the player
         const player: Player | null = room.state.getPlayerByUserId(x);
-        if (player === null) {
+        if (player === null || player.sessionId === null) {
           logger.warn({ player: x }, "Player not found for Broadcast");
           return;
         }

@@ -92,7 +92,22 @@ export class PlayerMovementHistoryDB extends DatabaseBase<PlayerMovementHistoryD
   }
 
   async getPlayerMovementAtHistoryId(history_id: number): Promise<PlayerSaveState[]> {
-    const query = `SELECT * FROM public."Player_Movement_History" where history_id = $1;`;
+    const query = `SELECT
+        pmh.history_id as history_id,
+        pmh.position_lat as position_lat,
+        pmh.position_lng as position_lng,
+        pmh.initiative as initiative,
+        pmh.health as health,
+        pmh.total_health as total_health,
+        pmh.death_saves as death_saves,
+        pmh.life_saves as life_saves,
+        pmh.statuses as statuses,
+        p.user_id as player_id,
+        p.name as player_name,
+        p.avatar_uri as player_avatar
+      FROM public."Player_Movement_History" pmh
+      JOIN public."Player" as p ON pmh.player_id = p.user_id
+      WHERE history_id = $1;`;
     logger.debug(query);
 
     const result: QueryResult<PlayerSaveState> | null = await Database.getInstance()
@@ -106,6 +121,8 @@ export class PlayerMovementHistoryDB extends DatabaseBase<PlayerMovementHistoryD
     return rows.map((val: PlayerSaveState): PlayerSaveState => {
       return {
         player_id: val.player_id,
+        player_name: val.player_name,
+        player_avatar: val.player_avatar,
         position_lat: +val.position_lat,
         position_lng: +val.position_lng,
         health: +val.health,
