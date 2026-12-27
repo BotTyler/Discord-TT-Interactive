@@ -45,7 +45,7 @@ export class CubeDrawing extends Schema {
     const center: { lat: number; lng: number } = data.center;
     const radius: number = +data.radius;
 
-    this.center = new mLatLng(+center.lat, center.lng);
+    this.center = new mLatLng(+center.lat, +center.lng);
     this.radius = radius;
   }
 }
@@ -72,7 +72,7 @@ export class CircleDrawing extends Schema {
     const center: { lat: number; lng: number } = data.center;
     const radius: number = +data.radius;
 
-    this.center = new mLatLng(+center.lat, center.lng);
+    this.center = new mLatLng(+center.lat, +center.lng);
     this.radius = radius;
   }
 }
@@ -104,9 +104,9 @@ export class ArcDrawing extends Schema {
     const toLocation: { lat: number; lng: number } = data.toLocation;
     const angle: number = data.angle;
 
-    this.center = new mLatLng(center.lat, center.lng);
-    this.toLocation = new mLatLng(toLocation.lat, toLocation.lng);
-    this.angle = angle;
+    this.center = new mLatLng(+center.lat, +center.lng);
+    this.toLocation = new mLatLng(+toLocation.lat, +toLocation.lng);
+    this.angle = +angle;
   }
 }
 
@@ -137,8 +137,8 @@ export class BeamDrawing extends Schema {
     const end: { lat: number; lng: number } = data.end;
     const width: number = data.width;
 
-    this.start = new mLatLng(start.lat, start.lng);
-    this.end = new mLatLng(end.lat, end.lng);
-    this.width = width;
+    this.start = new mLatLng(+start.lat, +start.lng);
+    this.end = new mLatLng(+end.lat, +end.lng);
+    this.width = +width;
   }
 }
