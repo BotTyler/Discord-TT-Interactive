@@ -13,7 +13,7 @@ import {
 } from "../../Util/Utils";
 import { StateHandlerRoom } from "../StateHandlerRoom";
 import { logger } from "../../logger/logger";
-import { SummonsDao, SummonsDB } from "../../Database/Tables/SummonsDb";
+import { SummonsDao, SummonsDB } from "../../Database/Tables/SummonsDB";
 
 export function RegisterSummonsStateHandler(room: StateHandlerRoom): void {
   room.onMessage("updateSummonsPosition", (client: Client, data: any): void => {

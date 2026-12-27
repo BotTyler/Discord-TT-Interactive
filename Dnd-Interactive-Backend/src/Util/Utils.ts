@@ -2,6 +2,11 @@ import { Client } from "colyseus";
 import DOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import {
+  DRAWING_TYPE,
+  DrawingHistoryDAO,
+  DrawingHistoryDB,
+} from "../Database/Tables/DrawingHistoryDB";
+import {
   EnemyMovementHistoryDAO,
   EnemyMovementHistoryDB,
 } from "../Database/Tables/EnemyMovementHistoryDB";
@@ -15,6 +20,13 @@ import { SummonsHistoryDao, SummonsHistoryDB } from "../Database/Tables/SummonsH
 import ValidationException from "../Exception/ValidationException";
 import { logger } from "../logger/logger";
 import { StateHandlerRoom } from "../rooms/StateHandlerRoom";
+import {
+  ArcDrawing,
+  BeamDrawing,
+  CircleDrawing,
+  CubeDrawing,
+  LineDrawing,
+} from "../shared/DrawingInterface";
 import { Enemy } from "../shared/Enemy";
 import { ExportDataInterface } from "../shared/ExportDataInterface";
 import { MARKER_SIZE_CATEGORIES } from "../shared/MarkerOptions";
@@ -204,6 +216,73 @@ function CreatePlayerDaoFromState(
   });
 }
 
+function CreatePlayerDrawingDaoFromState(
+  history_id: number,
+  player: Player[],
+): DrawingHistoryDAO[] {
+  const drawingHistoryDao: DrawingHistoryDAO[] = [];
+  player.forEach((p: Player): void => {
+    const freeDrawings: LineDrawing[] = p.drawings.toArray();
+    const circleDrawing: CircleDrawing[] = p.circleDrawing.toArray();
+    const cubeDrawing: CubeDrawing[] = p.cubeDrawing.toArray();
+    const arcDrawing: ArcDrawing[] = p.arcDrawing.toArray();
+    const beamDrawing: BeamDrawing[] = p.beamDrawing.toArray();
+
+    freeDrawings.forEach((drawing: LineDrawing): void => {
+      const dao: DrawingHistoryDAO = new DrawingHistoryDAO(
+        history_id,
+        p.userId,
+        DRAWING_TYPE.FREE,
+        JSON.stringify(drawing),
+      );
+
+      drawingHistoryDao.push(dao);
+    });
+    circleDrawing.forEach((drawing: CircleDrawing): void => {
+      const dao: DrawingHistoryDAO = new DrawingHistoryDAO(
+        history_id,
+        p.userId,
+        DRAWING_TYPE.CIRCLE,
+        JSON.stringify(drawing),
+      );
+
+      drawingHistoryDao.push(dao);
+    });
+    cubeDrawing.forEach((drawing: CubeDrawing): void => {
+      const dao: DrawingHistoryDAO = new DrawingHistoryDAO(
+        history_id,
+        p.userId,
+        DRAWING_TYPE.CUBE,
+        JSON.stringify(drawing),
+      );
+
+      drawingHistoryDao.push(dao);
+    });
+    arcDrawing.forEach((drawing: ArcDrawing): void => {
+      const dao: DrawingHistoryDAO = new DrawingHistoryDAO(
+        history_id,
+        p.userId,
+        DRAWING_TYPE.ARC,
+        JSON.stringify(drawing),
+      );
+
+      drawingHistoryDao.push(dao);
+    });
+    beamDrawing.forEach((drawing: BeamDrawing): void => {
+      const dao: DrawingHistoryDAO = new DrawingHistoryDAO(
+        history_id,
+        p.userId,
+        DRAWING_TYPE.BEAM,
+        JSON.stringify(drawing),
+      );
+
+      drawingHistoryDao.push(dao);
+    });
+  });
+
+  return drawingHistoryDao;
+}
+
 function CreateSummonsDaoFromState(history_id: number, player: Player[]): SummonsHistoryDao[] {
   const summonHistory: SummonsHistoryDao[] = [];
   player.forEach((p: Player): void => {
@@ -312,6 +391,10 @@ export function saveState(room: StateHandlerRoom, client?: Client): void {
         history_id,
         players,
       );
+      const drawingHistory: DrawingHistoryDAO[] = CreatePlayerDrawingDaoFromState(
+        history_id,
+        players,
+      );
       const summonMovementHistory: SummonsHistoryDao[] = CreateSummonsDaoFromState(
         history_id,
         players,
@@ -323,6 +406,8 @@ export function saveState(room: StateHandlerRoom, client?: Client): void {
 
       const playerSavePromise: Promise<number> =
         PlayerMovementHistoryDB.getInstance().bulkCreate(playerMovementHistory);
+      const drawingSavePromise: Promise<number> =
+        DrawingHistoryDB.getInstance().bulkCreate(drawingHistory);
       const summonSavePromise: Promise<number> =
         SummonsHistoryDB.getInstance().bulkCreate(summonMovementHistory);
       const enemySavePromise: Promise<number> =
@@ -333,6 +418,7 @@ export function saveState(room: StateHandlerRoom, client?: Client): void {
 
       savePromises.push(
         playerSavePromise,
+        drawingSavePromise,
         summonSavePromise,
         enemySavePromise,
         initiativeSavePromise,

@@ -68,8 +68,8 @@ export class DrawingHistoryDB extends DatabaseBase<DrawingHistoryDAO> {
           DH."HISTORY_ID" as history_id,
           DH."PLAYER_ID" as player_id,
           DH."TYPE" as type,
-          DH."DATA" as data,
-        FROM "DND"."DRAWING_HISTORY" as DH 
+          DH."DATA" as data
+        FROM "DND"."DRAWING_HISTORY" DH 
             WHERE DH."HISTORY_ID" = $1;`;
     logger.debug(query);
 
