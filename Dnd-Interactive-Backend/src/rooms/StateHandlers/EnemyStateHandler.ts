@@ -56,7 +56,7 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
   room.onMessage("updateEnemyGhostPosition", (client: Client, data: any): void => {
     // noisy logger not required
     if (logger.isLevelEnabled("debug"))
-      logger.debug({ client: client.sessionId, data: data }, "Updating Enemy Ghost position");
+      logger.trace({ client: client.sessionId, data: data }, "Updating Enemy Ghost position");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "object", PostProcess: undefined },
@@ -246,7 +246,6 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
         );
         return;
       }
-
       const enemyDao: EnemyDAO | null = await EnemyDB.getInstance().selectById(+validateParams.id);
       if (enemyDao === null) {
         logger.warn(
@@ -255,7 +254,6 @@ export function RegisterEnemyStateHandler(room: StateHandlerRoom): void {
         );
         return;
       }
-
       enemyDao.image_id = imageCatalog.img_catalog_id!;
       enemyDao.name = validateParams.name;
       EnemyDB.getInstance().update(enemyDao);

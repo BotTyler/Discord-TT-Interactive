@@ -269,8 +269,10 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       if (validateParams.isAutosave) {
         // For autosave we will not want to notify the client on a save.
         // we only want to notify when it was intentional.
+        logger.info({ sessionId: client.sessionId }, "Autosaving...");
         saveState(room);
       } else {
+        logger.info({ sessionId: client.sessionId }, "Player save...");
         saveState(room, client);
       }
     } catch (error) {

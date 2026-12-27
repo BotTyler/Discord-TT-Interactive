@@ -1,27 +1,27 @@
+import { Client } from "colyseus";
 import DOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
-import { MARKER_SIZE_CATEGORIES } from "../shared/MarkerOptions";
-import { Client } from "colyseus";
-import { Player } from "../shared/Player";
-import { ExportDataInterface } from "../shared/ExportDataInterface";
-import { SaveHistoryDAO, SaveHistoryDB } from "../Database/Tables/SaveHistoryDB";
-import { CharacterStatus } from "../shared/StatusTypes";
-import {
-  PlayerMovementHistoryDAO,
-  PlayerMovementHistoryDB,
-} from "../Database/Tables/PlayerMovementHistoryDB";
-import { Summons } from "../shared/Summons";
-import { mLatLng } from "../shared/PositionInterface";
-import { SummonsHistoryDao, SummonsHistoryDB } from "../Database/Tables/SummonsHistoryDB";
-import { Enemy } from "../shared/Enemy";
 import {
   EnemyMovementHistoryDAO,
   EnemyMovementHistoryDB,
 } from "../Database/Tables/EnemyMovementHistoryDB";
 import { InitiativeHistoryDAO, InitiativeHistoryDB } from "../Database/Tables/InitiativeHistoryDB";
-import { StateHandlerRoom } from "../rooms/StateHandlerRoom";
+import {
+  PlayerMovementHistoryDAO,
+  PlayerMovementHistoryDB,
+} from "../Database/Tables/PlayerMovementHistoryDB";
+import { SaveHistoryDAO, SaveHistoryDB } from "../Database/Tables/SaveHistoryDB";
+import { SummonsHistoryDao, SummonsHistoryDB } from "../Database/Tables/SummonsHistoryDB";
 import ValidationException from "../Exception/ValidationException";
 import { logger } from "../logger/logger";
+import { StateHandlerRoom } from "../rooms/StateHandlerRoom";
+import { Enemy } from "../shared/Enemy";
+import { ExportDataInterface } from "../shared/ExportDataInterface";
+import { MARKER_SIZE_CATEGORIES } from "../shared/MarkerOptions";
+import { Player } from "../shared/Player";
+import { mLatLng } from "../shared/PositionInterface";
+import { CharacterStatus } from "../shared/StatusTypes";
+import { Summons } from "../shared/Summons";
 
 export const jsdomWindow = new JSDOM("").window;
 export const purify = DOMPurify(jsdomWindow);
@@ -175,6 +175,102 @@ export function authenticateHostAction(session_id: string, room: StateHandlerRoo
   );
 }
 
+function CreatePlayerDaoFromState(
+  history_id: number,
+  player: Player[],
+): PlayerMovementHistoryDAO[] {
+  return player.map((p: Player): PlayerMovementHistoryDAO => {
+    const position = p.position;
+    const initiative = p.initiative;
+    const health = p.health;
+    const totalHealth = p.totalHealth;
+    const deathSaves = p.deathSaves;
+    const lifeSaves = p.lifeSaves;
+    const statuses: string[] = p.statuses.map((val: CharacterStatus): string => {
+      return val.toString();
+    });
+
+    return new PlayerMovementHistoryDAO(
+      history_id,
+      p.userId,
+      position,
+      initiative,
+      health,
+      totalHealth,
+      deathSaves,
+      lifeSaves,
+      statuses,
+    );
+  });
+}
+
+function CreateSummonsDaoFromState(history_id: number, player: Player[]): SummonsHistoryDao[] {
+  const summonHistory: SummonsHistoryDao[] = [];
+  player.forEach((p: Player): void => {
+    p.summons.forEach((curSummon: Summons): void => {
+      const summons_id: number = curSummon.id;
+      const size_category: MARKER_SIZE_CATEGORIES = curSummon.size_category;
+      const position: mLatLng = curSummon.position;
+      const health: number = curSummon.health;
+      const totalHealth: number = curSummon.totalHealth;
+      const deathSaves: number = curSummon.deathSaves;
+      const lifeSaves: number = curSummon.lifeSaves;
+      const isVisible: boolean = curSummon.isVisible;
+      const statuses: string[] = curSummon.statuses.map((val: CharacterStatus): string => {
+        return val.toString();
+      });
+
+      const history: SummonsHistoryDao = new SummonsHistoryDao(
+        history_id,
+        summons_id,
+        p.userId,
+        size_category,
+        position,
+        health,
+        totalHealth,
+        deathSaves,
+        lifeSaves,
+        isVisible,
+        statuses,
+      );
+
+      summonHistory.push(history);
+    });
+  });
+  return summonHistory;
+}
+
+function CreateEnemyDaoFromState(history_id: number, enemies: Enemy[]): EnemyMovementHistoryDAO[] {
+  return enemies.map((e: Enemy): EnemyMovementHistoryDAO => {
+    const enemy_id: number = e.id;
+    const position: mLatLng = e.position;
+    const size_category: MARKER_SIZE_CATEGORIES = e.size_category;
+    const initiaitive: number = e.initiative;
+    const health: number = e.health;
+    const totalHealth: number = e.totalHealth;
+    const deathSaves: number = e.deathSaves;
+    const lifeSaves: number = e.lifeSaves;
+    const isVisible: boolean = e.isVisible;
+    const statuses: string[] = e.statuses.map((val: CharacterStatus): string => {
+      return val.toString();
+    });
+
+    return new EnemyMovementHistoryDAO(
+      history_id,
+      enemy_id,
+      size_category,
+      position,
+      initiaitive,
+      health,
+      totalHealth,
+      deathSaves,
+      lifeSaves,
+      isVisible,
+      statuses,
+    );
+  });
+}
+
 // Save the current state
 // if a client is provided, they will be sent the status of the save.
 export function saveState(room: StateHandlerRoom, client?: Client): void {
@@ -193,7 +289,7 @@ export function saveState(room: StateHandlerRoom, client?: Client): void {
     return;
   }
 
-  // TODO: This should be transformed into a transaction on the database side for now this is ok for test purposes.
+  // TODO: This should be transformed into a transaction.
   logger.info({ mapData: data }, "Starting to save map");
   SaveHistoryDB.getInstance()
     .create(new SaveHistoryDAO(new Date(), data.map.id!, host_id, data.map.iconHeight))
@@ -204,106 +300,43 @@ export function saveState(room: StateHandlerRoom, client?: Client): void {
       //we have the save history index we now need to insert into all other databases
 
       // Create a checkpoint for all players in the player_movement_history DB
-      [...data.players.keys()].forEach((key) => {
-        const p: Player = data.players.get(key)!;
-        const position = p.position;
-        const initiative = p.initiative;
-        const health = p.health;
-        const totalHealth = p.totalHealth;
-        const deathSaves = p.deathSaves;
-        const lifeSaves = p.lifeSaves;
-        const statuses: string[] = p.statuses.map((val: CharacterStatus): string => {
-          return val.toString();
-        });
+      const players: Player[] = [...data.players.keys()]
+        .map((key) => data.players.get(key))
+        .filter((x) => x != undefined);
 
-        const playerSavePromise: Promise<any> = PlayerMovementHistoryDB.getInstance().create(
-          new PlayerMovementHistoryDAO(
-            history_id,
-            key,
-            position,
-            initiative,
-            health,
-            totalHealth,
-            deathSaves,
-            lifeSaves,
-            statuses,
-          ),
-        );
-        savePromises.push(playerSavePromise);
+      const enemies: Enemy[] = [...data.enemies.keys()]
+        .map((key) => data.enemies.get(key))
+        .filter((x) => x != undefined);
 
-        p.summons.forEach((curSummon: Summons): void => {
-          const summons_id: number = curSummon.id;
-          const size_category: MARKER_SIZE_CATEGORIES = curSummon.size_category;
-          const position: mLatLng = curSummon.position;
-          const health: number = curSummon.health;
-          const totalHealth: number = curSummon.totalHealth;
-          const deathSaves: number = curSummon.deathSaves;
-          const lifeSaves: number = curSummon.lifeSaves;
-          const isVisible: boolean = curSummon.isVisible;
-          const statuses: string[] = curSummon.statuses.map((val: CharacterStatus): string => {
-            return val.toString();
-          });
+      const playerMovementHistory: PlayerMovementHistoryDAO[] = CreatePlayerDaoFromState(
+        history_id,
+        players,
+      );
+      const summonMovementHistory: SummonsHistoryDao[] = CreateSummonsDaoFromState(
+        history_id,
+        players,
+      );
+      const enemyMovementHistory: EnemyMovementHistoryDAO[] = CreateEnemyDaoFromState(
+        history_id,
+        enemies,
+      );
 
-          const summonSavePromise: Promise<any> = SummonsHistoryDB.getInstance().create(
-            new SummonsHistoryDao(
-              history_id,
-              summons_id,
-              p.userId,
-              size_category,
-              position,
-              health,
-              totalHealth,
-              deathSaves,
-              lifeSaves,
-              isVisible,
-              statuses,
-            ),
-          );
-
-          savePromises.push(summonSavePromise);
-        });
-      });
-
-      // Create a checkpoint for all enemies
-      [...data.enemies.keys()].forEach((key: string): void => {
-        const e: Enemy = data.enemies.get(key)!;
-
-        const enemy_id: number = e.id;
-        const position: mLatLng = e.position;
-        const size_category: MARKER_SIZE_CATEGORIES = e.size_category;
-        const initiaitive: number = e.initiative;
-        const health: number = e.health;
-        const totalHealth: number = e.totalHealth;
-        const deathSaves: number = e.deathSaves;
-        const lifeSaves: number = e.lifeSaves;
-        const isVisible: boolean = e.isVisible;
-        const statuses: string[] = e.statuses.map((val: CharacterStatus): string => {
-          return val.toString();
-        });
-
-        const enemySavePromise: Promise<any> = EnemyMovementHistoryDB.getInstance().create(
-          new EnemyMovementHistoryDAO(
-            history_id,
-            enemy_id,
-            size_category,
-            position,
-            initiaitive,
-            health,
-            totalHealth,
-            deathSaves,
-            lifeSaves,
-            isVisible,
-            statuses,
-          ),
-        );
-
-        savePromises.push(enemySavePromise);
-      });
-
+      const playerSavePromise: Promise<number> =
+        PlayerMovementHistoryDB.getInstance().bulkCreate(playerMovementHistory);
+      const summonSavePromise: Promise<number> =
+        SummonsHistoryDB.getInstance().bulkCreate(summonMovementHistory);
+      const enemySavePromise: Promise<number> =
+        EnemyMovementHistoryDB.getInstance().bulkCreate(enemyMovementHistory);
       const initiativeSavePromise: Promise<any> = InitiativeHistoryDB.getInstance().create(
         new InitiativeHistoryDAO(history_id, data.map.initiativeIndex),
       );
-      savePromises.push(initiativeSavePromise);
+
+      savePromises.push(
+        playerSavePromise,
+        summonSavePromise,
+        enemySavePromise,
+        initiativeSavePromise,
+      );
 
       if (client !== undefined) {
         Promise.allSettled(savePromises)

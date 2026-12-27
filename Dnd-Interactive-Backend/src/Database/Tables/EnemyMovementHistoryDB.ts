@@ -52,18 +52,34 @@ export class EnemyMovementHistoryDAO extends DAO {
 
   getKeys(): string[] {
     return [
-      "history_id",
-      "enemy_id",
-      "size_category",
-      "position_lat",
-      "position_lng",
-      "initiative",
-      "health",
-      "total_health",
-      "death_saves",
-      "life_saves",
-      "is_visible",
-      "statuses",
+      "HISTORY_ID",
+      "ENEMY_ID",
+      "SIZE_CATEGORY",
+      "POSITION_LAT",
+      "POSITION_LNG",
+      "INITIATIVE",
+      "HEALTH",
+      "TOTAL_HEALTH",
+      "DEATH_SAVES",
+      "LIFE_SAVES",
+      "IS_VISIBLE",
+      "STATUSES",
+    ];
+  }
+  getKeyTypes(): string[] {
+    return [
+      "bigint",
+      "bigint",
+      "text",
+      "numeric",
+      "numeric",
+      "int",
+      "bigint",
+      "bigint",
+      "int",
+      "int",
+      "bool",
+      "text[]",
     ];
   }
   getValues(): any[] {
@@ -83,7 +99,7 @@ export class EnemyMovementHistoryDAO extends DAO {
     ];
   }
   getIdName(): string {
-    return "id";
+    return "ID";
   }
   getIdValue() {
     return this.id;
@@ -98,31 +114,31 @@ export class EnemyMovementHistoryDB extends DatabaseBase<EnemyMovementHistoryDAO
     return EnemyMovementHistoryDB.instance;
   }
   constructor() {
-    super("Enemy_Movement_History");
+    super("ENEMY_MOVEMENT_HISTORY");
   }
 
   async getEnemyMovementAtHistoryId(history_id: number): Promise<EmhJoinInterface[]> {
     const query = `
         SELECT 
-          EMH.id as id,
-          E.enemy_id as enemy_id,
-          EMH.history_id as history_id,
-          E.name as name,
-          IC.image_location as image_location,
-          EMH.size_category as size_category,
-          EMH.is_visible as is_visible,
-          EMH.position_lat as position_lat,
-          EMH.position_lng as position_lng,
-          EMH.health as health,
-          EMH.total_health as total_health,
-          EMH.death_saves as death_saves,
-          EMH.life_saves as life_saves,
-          EMH.initiative as initiative,
-          EMH.statuses as statuses
-        FROM public."Enemy_Movement_History" as EMH 
-            join public."Enemy" as E on EMH.enemy_id = E.enemy_id 
-            join public."Image_Catalog" as IC on E.image_id = IC.img_catalog_id 
-            where EMH.history_id = $1;`;
+          EMH."ID" as id,
+          E."ENEMY_ID" as enemy_id,
+          EMH."HISTORY_ID" as history_id,
+          E."NAME" as name,
+          IC."IMAGE_LOCATION" as image_location,
+          EMH."SIZE_CATEGORY" as size_category,
+          EMH."IS_VISIBLE" as is_visible,
+          EMH."POSITION_LAT" as position_lat,
+          EMH."POSITION_LNG" as position_lng,
+          EMH."HEALTH" as health,
+          EMH."TOTAL_HEALTH" as total_health,
+          EMH."DEATH_SAVES" as death_saves,
+          EMH."LIFE_SAVES" as life_saves,
+          EMH."INITIATIVE" as initiative,
+          EMH."STATUSES" as statuses
+        FROM "DND"."ENEMY_MOVEMENT_HISTORY" as EMH 
+            JOIN "DND"."ENEMY" as E on EMH."ENEMY_ID" = E."ENEMY_ID"
+            JOIN "DND"."IMAGE_CATALOG" as IC on E."IMAGE_ID" = IC."IMG_CATALOG_ID"
+        WHERE EMH."HISTORY_ID" = $1;`;
     logger.debug(query);
 
     const result: QueryResult<EmhJoinInterface> | null = await Database.getInstance()

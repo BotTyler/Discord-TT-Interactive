@@ -17,15 +17,16 @@ export class SummonsDao extends DAO {
   }
 
   getKeys(): string[] {
-    return ["image_id", "player_id", "name"];
-    // return ["enemy_id", "image", "name"];
+    return ["IMAGE_ID", "PLAYER_ID", "NAME"];
+  }
+  getKeyTypes(): string[] {
+    return ["bigint", "text", "text"];
   }
   getValues(): any[] {
     return [this.image_id, this.player_id, this.name];
-    // return [this.enemy_id, this.image, this.name];
   }
   getIdName(): string {
-    return "summons_id";
+    return "SUMMONS_ID";
   }
   getIdValue() {
     return this.summons_id;
@@ -40,7 +41,14 @@ export class SummonsDB extends DatabaseBase<SummonsDao> {
   }
 
   async selectById(id: any): Promise<SummonsDao | null> {
-    const query = `SELECT * FROM public."${this.tableName}" where summons_id = $1;`;
+    const query = `
+      SELECT
+        S."SUMMONS_ID" as summons_id,
+        S."PLAYER_ID" as player_id,
+        S."IMAGE_ID" as image_id,
+        S."NAME" as name,
+      FROM "DND"."${this.tableName}" S
+      WHERE S."SUMMONS_ID" = $1;`;
     logger.debug(query);
 
     const result: QueryResult<SummonsDao> | undefined = await Database.getInstance()
@@ -61,6 +69,6 @@ export class SummonsDB extends DatabaseBase<SummonsDao> {
   }
 
   constructor() {
-    super("Summons");
+    super("SUMMONS");
   }
 }

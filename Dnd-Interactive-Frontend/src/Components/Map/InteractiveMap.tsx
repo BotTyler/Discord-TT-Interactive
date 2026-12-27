@@ -37,7 +37,10 @@ export default function InteractiveMap({ map }: { map: MapData }) {
    */
   const enemyZindex = React.useCallback(() => {
     const curPlayer = players.getPlayer(authContext.user.id);
-    if (curPlayer === undefined) return; // This should never happen but checking anyways
+    if (curPlayer === undefined) {
+      console.error("Current player does not exist");
+      return;
+    }
     if (curPlayer.isHost) return 700;
 
     return 500;

@@ -46,7 +46,7 @@ export function RegisterPlayerStateHandler(room: StateHandlerRoom): void {
 
   room.onMessage("updatePlayerGhostPosition", (client: Client, data: any): void => {
     if (logger.isLevelEnabled("debug"))
-      logger.debug({ client: client.sessionId, data: data }, "Started updatePlayerGhostPosition");
+      logger.trace({ client: client.sessionId, data: data }, "Started updatePlayerGhostPosition");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "array", PostProcess: undefined },
@@ -158,7 +158,7 @@ export function RegisterPlayerStateHandler(room: StateHandlerRoom): void {
   });
 
   room.onMessage("updatePlayerMousePosition", (client: Client, data: any): void => {
-    logger.debug({ client: client.sessionId, data: data }, "Started updatingPlayerMousePosition");
+    logger.trace({ client: client.sessionId, data: data }, "Started updatingPlayerMousePosition");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "object", PostProcess: undefined },

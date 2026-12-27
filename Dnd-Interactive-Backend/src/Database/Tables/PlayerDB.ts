@@ -16,13 +16,16 @@ export class PlayerDAO extends DAO {
   }
 
   getKeys(): string[] {
-    return [this.getIdName(), "name", "avatar_uri"];
+    return [this.getIdName(), "NAME", "AVATAR_URI"];
+  }
+  getKeyTypes(): string[] {
+    return ["text", "text", "text"];
   }
   getValues(): any[] {
     return [this.getIdValue(), this.name, this.avatar_uri];
   }
   getIdName(): string {
-    return "user_id";
+    return "USER_ID";
   }
   getIdValue() {
     return this.id;
@@ -36,16 +39,17 @@ export class PlayerDB extends DatabaseBase<PlayerDAO> {
     return PlayerDB.instance;
   }
   async create(data: PlayerDAO): Promise<number | null> {
-    const keys = data.getKeys();
+    const keys = data.getKeys().map((key) => `"${key}"`);
     const values = data.getValues();
     const placeholders = data.getPlaceHolders();
 
-    const query = `INSERT INTO public."Player" (${keys.join(", ")}) 
+    const query = `
+      INSERT INTO "DND"."PLAYER" (${keys.join(", ")}) 
         VALUES (${placeholders.join(", ")}) 
-        ON CONFLICT (user_id) 
-          DO UPDATE SET name = EXCLUDED.name,
-          avatar_uri = EXCLUDED.avatar_uri
-        RETURNING ${data.getIdName()} as id;`;
+        ON CONFLICT ("USER_ID") 
+          DO UPDATE SET "NAME" = EXCLUDED."NAME",
+          "AVATAR_URI" = EXCLUDED."AVATAR_URI"
+        RETURNING "${data.getIdName()}" as id;`;
     logger.debug(query);
 
     const result: QueryResult<{ id: number }> | null = await Database.getInstance()
@@ -62,6 +66,6 @@ export class PlayerDB extends DatabaseBase<PlayerDAO> {
     return +result.rows[0].id;
   }
   constructor() {
-    super("Player");
+    super("PLAYER");
   }
 }
