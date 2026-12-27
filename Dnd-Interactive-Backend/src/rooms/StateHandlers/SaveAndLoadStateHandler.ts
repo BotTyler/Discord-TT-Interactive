@@ -247,7 +247,7 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
           // Player has not joined yet.
           logger.warn(
             { player: drawingState.player_id, history_id: validateParams.history_id },
-            "Somehow the player is not present and a summons list was gathered for that player!!! The player should have been created whether or not it was present in the room when the map was loaded.",
+            "Somehow the player is not present and a drawing list was gathered for that player!!! The player should have been created whether or not it was present in the room when the map was loaded.",
           );
           return;
         }
