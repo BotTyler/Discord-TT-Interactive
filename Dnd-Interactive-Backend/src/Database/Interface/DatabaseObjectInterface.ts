@@ -89,8 +89,7 @@ export abstract class DatabaseBase<T extends DAO> {
   async update(data: T): Promise<number | null> {
     const keys = data.getKeys();
     const values = data.getValues();
-    logger.debug({ keys: keys, values: values }, "Why no work");
-
+    
     const query = `
       UPDATE "DND"."${this.tableName}" 
       SET ${keys.map((key, i) => `"${key}" = $${i + 1}`).join(", ")} 
