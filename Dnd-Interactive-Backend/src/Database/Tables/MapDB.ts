@@ -86,9 +86,9 @@ export class MapDB extends DatabaseBase<MapDAO> {
 
   async deleteMap(id: number): Promise<boolean> {
     const query = `
-      UPDATE "DND"."MAP" M
-      SET M."IS_DELETED" = true
-      WHERE M."ID" = $1;
+      UPDATE "DND"."MAP"
+      SET "IS_DELETED" = true
+      WHERE "ID" = $1;
     `;
     logger.debug(query);
     const result: QueryResult<any> | null = await Database.getInstance()
