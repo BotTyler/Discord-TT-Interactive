@@ -177,11 +177,11 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
     image_location: string,
   ): Promise<number> {
     const query = `
-        UPDATE "DND"."IMAGE_CATALOG" IC
-        SET IC."IS_DELETED" = true
-        WHERE IC."IMAGE_LOCATION" = $1
-        AND IC."PLAYER_ID" = $2
-        AND IC."IS_DELETED" = false;`;
+        UPDATE "DND"."IMAGE_CATALOG"
+        SET "IS_DELETED" = true
+        WHERE "IMAGE_LOCATION" = $1
+        AND "PLAYER_ID" = $2
+        AND "IS_DELETED" = false;`;
     logger.debug(query);
 
     const client: PoolClient = await Database.getInstance().connect();
@@ -223,7 +223,7 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
         SELECT
           IC."IMG_CATALOG_ID" as id 
         FROM "DND"."IMAGE_CATALOG" IC
-        WHERE IC."IMAGE_NAME" = $1;`;
+        WHERE IC."IMAGE_LOCATION" = $1;`;
       logger.debug(query);
 
       const result: QueryResult<{ id: number }> | null = await Database.getInstance()
