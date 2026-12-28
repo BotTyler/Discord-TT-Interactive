@@ -1,21 +1,18 @@
 import { LatLng, LeafletMouseEvent } from "leaflet";
-import { useMapEvents } from "react-leaflet";
-import { useAuthenticatedContext } from "../../../ContextProvider/useAuthenticatedContext";
-import useDebounced from "../../../Util/useDebounced";
 import { useEffect, useState } from "react";
-import { useGameState } from "../../../ContextProvider/GameStateContext/GameStateProvider";
+import { useMapEvents } from "react-leaflet";
 import { usePlayers } from "../../../ContextProvider/PlayersContext/PlayersContext";
+import { useAuthenticatedContext } from "../../../ContextProvider/useAuthenticatedContext";
 import { Player } from "../../../shared/Player";
+import useDebounced from "../../../Util/useDebounced";
 import CursorDisplay from "../PlayableMarkers/Mouse/CursorDisplay";
 
 export default function MouseTracker(_params: any) {
   const authContext = useAuthenticatedContext();
-  const mapContext = useGameState();
   const playerContext = usePlayers();
 
   const [mousePosition, setMousePosition] = useState<LatLng>(new LatLng(0, 0));
   const [color, setColor] = useState<string>("#fff");
-  const [iconSize, setIconsize] = useState<number>(mapContext.getIconHeight());
   const [oob, setOob] = useState<boolean>(false);
 
   const debouceMouseMovementUpdate = useDebounced((pos: LatLng): void => {
@@ -57,17 +54,11 @@ export default function MouseTracker(_params: any) {
       setColor(value.detail.val);
     }
 
-    const handleIconSizeChange = (value: any) => {
-      setIconsize(value.detail.value);
-    }
-
     window.addEventListener(`update-${authPlayer.userId}-color`, handleColorChange);
-    window.addEventListener(`IconHeightChanged`, handleIconSizeChange);
     return () => {
       window.removeEventListener(`update-${authPlayer.userId}-color`, handleColorChange);
-      window.removeEventListener(`IconHeightChanged`, handleIconSizeChange);
     }
   }, [authContext]);
 
-  return oob ? <></> : <CursorDisplay position={mousePosition} color={color} size={iconSize} />;
+  return oob ? <></> : <CursorDisplay position={mousePosition} color={color} size={23} />;
 }
