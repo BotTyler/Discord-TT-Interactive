@@ -1,6 +1,8 @@
 import React, { forwardRef, useImperativeHandle } from "react";
 import { usePlayers } from "../PlayersContext/PlayersContext";
 import { useAuthenticatedContext } from "../useAuthenticatedContext";
+import { useMessageContext } from "./MessageContextProvider";
+import { TOAST_LEVEL } from "./Toast";
 export interface MessageInterface {
   userId: string;
   displayName: string;
@@ -20,6 +22,7 @@ export const MessageHandler = forwardRef(function MessageHandler(_params: any, r
   const [allMessage, setAllMessages] = React.useState<MessageInterface[]>([defaultMessage]);
   const authContext = useAuthenticatedContext();
   const playersContext = usePlayers();
+  const toastContext = useMessageContext();
   useImperativeHandle(ref, () => ({
     getAllMessage(): MessageInterface[] {
       return allMessage;
@@ -42,6 +45,8 @@ export const MessageHandler = forwardRef(function MessageHandler(_params: any, r
       setAllMessages((prev) => {
         return [...prev, data.message];
       });
+
+      toastContext.addToast(data.message.displayName, data.message.message, TOAST_LEVEL.NONE);
     };
     const onPlayerMessageAdd = authContext.room.onMessage("PlayerMessageAdd", handleMessageChange);
     const onHostMessageAdd = authContext.room.onMessage("HostMessageAdd", handleMessageChange);
