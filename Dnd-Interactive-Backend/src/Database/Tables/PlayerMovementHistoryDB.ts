@@ -46,18 +46,34 @@ export class PlayerMovementHistoryDAO extends DAO {
 
   getKeys(): string[] {
     return [
-      "history_id",
-      "player_id",
-      "position_lat",
-      "position_lng",
-      "initiative",
-      "health",
-      "total_health",
-      "death_saves",
-      "life_saves",
-      "statuses",
+      "HISTORY_ID",
+      "PLAYER_ID",
+      "POSITION_LAT",
+      "POSITION_LNG",
+      "INITIATIVE",
+      "HEALTH",
+      "TOTAL_HEALTH",
+      "DEATH_SAVES",
+      "LIFE_SAVES",
+      "STATUSES",
     ];
   }
+
+  getKeyTypes(): string[] {
+    return [
+      "bigint",
+      "text",
+      "numeric",
+      "numeric",
+      "int",
+      "bigint",
+      "bigint",
+      "int",
+      "int",
+      "text[]",
+    ];
+  }
+
   getValues(): any[] {
     return [
       this.history_id,
@@ -73,7 +89,7 @@ export class PlayerMovementHistoryDAO extends DAO {
     ];
   }
   getIdName(): string {
-    return "pmh_id";
+    return "PMH_ID";
   }
   getIdValue() {
     return this.pmh_id;
@@ -88,11 +104,26 @@ export class PlayerMovementHistoryDB extends DatabaseBase<PlayerMovementHistoryD
     return PlayerMovementHistoryDB.instance;
   }
   constructor() {
-    super("Player_Movement_History");
+    super("PLAYER_MOVEMENT_HISTORY");
   }
 
   async getPlayerMovementAtHistoryId(history_id: number): Promise<PlayerSaveState[]> {
-    const query = `SELECT * FROM public."Player_Movement_History" where history_id = $1;`;
+    const query = `SELECT
+        pmh."HISTORY_ID" as history_id,
+        pmh."POSITION_LAT" as position_lat,
+        pmh."POSITION_LNG" as position_lng,
+        pmh."INITIATIVE" as initiative,
+        pmh."HEALTH" as health,
+        pmh."TOTAL_HEALTH" as total_health,
+        pmh."DEATH_SAVES" as death_saves,
+        pmh."LIFE_SAVES" as life_saves,
+        pmh."STATUSES" as statuses,
+        p."USER_ID" as player_id,
+        p."NAME" as player_name,
+        p."AVATAR_URI" as player_avatar
+      FROM "DND"."PLAYER_MOVEMENT_HISTORY" pmh
+      JOIN "DND"."PLAYER" as p ON pmh."PLAYER_ID" = p."USER_ID"
+      WHERE pmh."HISTORY_ID" = $1;`;
     logger.debug(query);
 
     const result: QueryResult<PlayerSaveState> | null = await Database.getInstance()
@@ -106,6 +137,8 @@ export class PlayerMovementHistoryDB extends DatabaseBase<PlayerMovementHistoryD
     return rows.map((val: PlayerSaveState): PlayerSaveState => {
       return {
         player_id: val.player_id,
+        player_name: val.player_name,
+        player_avatar: val.player_avatar,
         position_lat: +val.position_lat,
         position_lng: +val.position_lng,
         health: +val.health,

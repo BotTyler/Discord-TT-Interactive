@@ -16,13 +16,16 @@ export class InitiativeHistoryDAO extends DAO {
   }
 
   getKeys(): string[] {
-    return ["initiative_index", "history_id"];
+    return ["INITIATIVE_INDEX", "HISTORY_ID"];
+  }
+  getKeyTypes(): string[] {
+    return ["int", "bigint"];
   }
   getValues(): any[] {
     return [this.initiative_index, this.history_id];
   }
   getIdName(): string {
-    return "id";
+    return "ID";
   }
   getIdValue() {
     return this.id;
@@ -37,11 +40,18 @@ export class InitiativeHistoryDB extends DatabaseBase<InitiativeHistoryDAO> {
     return InitiativeHistoryDB.instance;
   }
   constructor() {
-    super("Initiative_History");
+    super("INITIATIVE_HISTORY");
   }
 
   async selectByHistoryId(history_id: number): Promise<InitiativeHistoryDAO[]> {
-    const query = `SELECT * FROM public."Initiative_History" where history_id = $1;`;
+    const query = `
+      SELECT 
+        IH."ID" as id,
+        IH."INITIATIVE_INDEX" as initiative_index,
+        IH."HISTORY_ID" as history_id
+      FROM "DND"."INITIATIVE_HISTORY" IH
+        WHERE IH."HISTORY_ID" = $1;
+    `;
     logger.debug(query);
 
     const result: QueryResult<InitiativeHistoryDAO> | null = await Database.getInstance()

@@ -14,8 +14,7 @@ export class Player extends Schema {
   @type("string")
   public name: string;
 
-  @type("string")
-  public sessionId: string;
+  public sessionId: string | null;
 
   @type("string")
   public userId: string;

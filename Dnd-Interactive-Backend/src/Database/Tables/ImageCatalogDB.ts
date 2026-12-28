@@ -32,8 +32,10 @@ export class ImageCatalogDAO extends DAO {
   }
 
   getKeys(): string[] {
-    return ["player_id", "image_location", "width", "height", "name", "is_deleted"];
-    // return ["enemy_id", "image", "name"];
+    return ["PLAYER_ID", "IMAGE_LOCATION", "WIDTH", "HEIGHT", "NAME", "IS_DELETED"];
+  }
+  getKeyTypes(): string[] {
+    return ["text", "text", "numeric", "numeric", "text", "bool"];
   }
   getValues(): any[] {
     return [
@@ -47,7 +49,7 @@ export class ImageCatalogDAO extends DAO {
     // return [this.enemy_id, this.image, this.name];
   }
   getIdName(): string {
-    return "img_catalog_id";
+    return "IMG_CATALOG_ID";
   }
   getIdValue() {
     return this.img_catalog_id;
@@ -64,15 +66,15 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
   async selectAllImagesByPlayerId(player_id: string): Promise<ImageCatalogDAO[]> {
     const query = `
         SELECT 
-          IC.player_id as player_ID,
-          IC.image_location as image_location,
-          IC.width as width,
-          IC.height as height,
-          IC.name as name,
-          IC.img_catalog_id as img_catalog_id
-        FROM public."Image_Catalog" IC
-        WHERE IC.player_id = $1
-        AND IC.is_deleted = false;`;
+          IC."PLAYER_ID" as player_id,
+          IC."IMAGE_LOCATION" as image_location,
+          IC."WIDTH" as width,
+          IC."HEIGHT" as height,
+          IC."NAME" as name,
+          IC."IMG_CATALOG_ID" as img_catalog_id
+        FROM "DND"."IMAGE_CATALOG" IC
+        WHERE IC."PLAYER_ID" = $1
+        AND IC."IS_DELETED" = false;`;
     logger.debug(query);
 
     const result: QueryResult<ImageCatalogDAO> | null = await Database.getInstance()
@@ -135,17 +137,17 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
   ): Promise<ImageCatalogDAO | null> {
     const query = `
         SELECT 
-          IC.player_id as player_ID,
-          IC.image_location as image_location,
-          IC.width as width,
-          IC.height as height,
-          IC.name as name,
-          IC.img_catalog_id as img_catalog_id,
-          IC.is_deleted as is_deleted
-        FROM public."Image_Catalog" IC
-        WHERE IC.image_location = $1
-        AND IC.player_id = $2
-        AND IC.is_deleted = false;`;
+          IC."PLAYER_ID" as player_ID,
+          IC."IMAGE_LOCATION" as image_location,
+          IC."WIDTH" as width,
+          IC."HEIGHT" as height,
+          IC."NAME" as name,
+          IC."IMG_CATALOG_ID" as img_catalog_id,
+          IC."IS_DELETED" as is_deleted
+        FROM "DND"."IMAGE_CATALOG" IC
+        WHERE IC."IMAGE_LOCATION" = $1
+        AND IC."PLAYER_ID" = $2
+        AND IC."IS_DELETED" = false;`;
     logger.debug(query);
 
     const result: QueryResult<ImageCatalogDAO> | null = await Database.getInstance()
@@ -175,11 +177,11 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
     image_location: string,
   ): Promise<number> {
     const query = `
-        UPDATE public."Image_Catalog"
-        SET is_deleted = true
-        WHERE image_location = $1
-        AND player_id = $2
-        AND is_deleted = false;`;
+        UPDATE "DND"."IMAGE_CATALOG"
+        SET "IS_DELETED" = true
+        WHERE "IMAGE_LOCATION" = $1
+        AND "PLAYER_ID" = $2
+        AND "IS_DELETED" = false;`;
     logger.debug(query);
 
     const client: PoolClient = await Database.getInstance().connect();
@@ -219,9 +221,9 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
       // if the id is null, query the database to get the original ID
       const query = `
         SELECT
-          img_catalog_id as id 
-        FROM public."Image_Catalog" 
-        WHERE image_name = $1;`;
+          IC."IMG_CATALOG_ID" as id 
+        FROM "DND"."IMAGE_CATALOG" IC
+        WHERE IC."IMAGE_LOCATION" = $1;`;
       logger.debug(query);
 
       const result: QueryResult<{ id: number }> | null = await Database.getInstance()
@@ -237,6 +239,6 @@ export class ImageCatalogDB extends DatabaseBase<ImageCatalogDAO> {
   }
 
   constructor() {
-    super("Image_Catalog");
+    super("IMAGE_CATALOG");
   }
 }

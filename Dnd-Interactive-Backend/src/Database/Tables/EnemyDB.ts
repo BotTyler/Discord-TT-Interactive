@@ -15,15 +15,16 @@ export class EnemyDAO extends DAO {
   }
 
   getKeys(): string[] {
-    return ["image_id", "name"];
-    // return ["enemy_id", "image", "name"];
+    return ["IMAGE_ID", "NAME"];
+  }
+  getKeyTypes(): string[] {
+    return ["bigint", "text"];
   }
   getValues(): any[] {
     return [this.image_id, this.name];
-    // return [this.enemy_id, this.image, this.name];
   }
   getIdName(): string {
-    return "enemy_id";
+    return "ENEMY_ID";
   }
   getIdValue() {
     return this.enemy_id;
@@ -38,7 +39,13 @@ export class EnemyDB extends DatabaseBase<EnemyDAO> {
   }
 
   async selectById(id: number): Promise<EnemyDAO | null> {
-    const query = `SELECT * FROM public."${this.tableName}" where enemy_id = $1;`;
+    const query = `
+      SELECT
+        E."ENEMY_ID" as enemy_id,
+        E."IMAGE_ID" as image_id,
+        E."NAME" as name
+      FROM "DND"."${this.tableName}" E
+      WHERE E."ENEMY_ID" = $1;`;
     logger.debug(query);
 
     const result: QueryResult<EnemyDAO> | undefined = await Database.getInstance()
@@ -58,6 +65,6 @@ export class EnemyDB extends DatabaseBase<EnemyDAO> {
   }
 
   constructor() {
-    super("Enemy");
+    super("ENEMY");
   }
 }

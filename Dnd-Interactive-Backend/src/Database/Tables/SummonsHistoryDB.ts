@@ -53,20 +53,38 @@ export class SummonsHistoryDao extends DAO {
 
   getKeys(): string[] {
     return [
-      "history_id",
-      "summons_id",
-      "player_id",
-      "size_category",
-      "position_lat",
-      "position_lng",
-      "health",
-      "total_health",
-      "death_saves",
-      "life_saves",
-      "is_visible",
-      "statuses",
+      "HISTORY_ID",
+      "SUMMONS_ID",
+      "PLAYER_ID",
+      "SIZE_CATEGORY",
+      "POSITION_LAT",
+      "POSITION_LNG",
+      "HEALTH",
+      "TOTAL_HEALTH",
+      "DEATH_SAVES",
+      "LIFE_SAVES",
+      "IS_VISIBLE",
+      "STATUSES",
     ];
   }
+
+  getKeyTypes(): string[] {
+    return [
+      "bigint",
+      "bigint",
+      "text",
+      "text",
+      "numeric",
+      "numeric",
+      "bigint",
+      "bigint",
+      "int",
+      "int",
+      "bool",
+      "text[]",
+    ];
+  }
+
   getValues(): any[] {
     return [
       this.history_id,
@@ -84,7 +102,7 @@ export class SummonsHistoryDao extends DAO {
     ];
   }
   getIdName(): string {
-    return "id";
+    return "ID";
   }
   getIdValue() {
     return this.id;
@@ -98,31 +116,31 @@ export class SummonsHistoryDB extends DatabaseBase<SummonsHistoryDao> {
     return SummonsHistoryDB.instance;
   }
   constructor() {
-    super("Summons_History");
+    super("SUMMONS_HISTORY");
   }
 
   async selectByHistoryId(history_id: number) {
     const query = `
       SELECT 
-        SH.id as id,
-        S.summons_id as summons_id,
-        S.player_id,
-        SH.history_id as history_id,
-        S.name as name,
-        IC.image_location as image_location,
-        SH.position_lat as position_lat,
-        SH.position_lng as position_lng,
-        SH.health as health,
-        SH.total_health as total_health,
-        SH.life_saves as life_saves,
-        SH.death_saves as death_saves,
-        SH.size_category as size_category,
-        SH.is_visible as is_visible,
-        SH.statuses as statuses
-      FROM public."Summons_History" as SH 
-        join public."Summons" as S on SH.summons_id = S.summons_id 
-        join public."Image_Catalog" as IC on S.image_id = IC.img_catalog_id 
-      where SH.history_id = $1;`;
+        SH."ID" as id,
+        S."SUMMONS_ID" as summons_id,
+        S."PLAYER_ID" as player_id,
+        SH."HISTORY_ID" as history_id,
+        S."NAME" as name,
+        IC."IMAGE_LOCATION" as image_location,
+        SH."POSITION_LAT" as position_lat,
+        SH."POSITION_LNG" as position_lng,
+        SH."HEALTH" as health,
+        SH."TOTAL_HEALTH" as total_health,
+        SH."LIFE_SAVES" as life_saves,
+        SH."DEATH_SAVES" as death_saves,
+        SH."SIZE_CATEGORY" as size_category,
+        SH."IS_VISIBLE" as is_visible,
+        SH."STATUSES" as statuses
+      FROM "DND"."SUMMONS_HISTORY" as SH 
+        join "DND"."SUMMONS" as S on SH."SUMMONS_ID" = S."SUMMONS_ID"
+        join "DND"."IMAGE_CATALOG" as IC on S."IMAGE_ID" = IC."IMG_CATALOG_ID"
+      where SH."HISTORY_ID" = $1;`;
     logger.debug(query);
 
     const result: QueryResult<ShJoinInterface> | null = await Database.getInstance()

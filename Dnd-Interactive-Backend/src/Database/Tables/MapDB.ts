@@ -21,15 +21,16 @@ export class MapDAO extends DAO {
   }
 
   getKeys(): string[] {
-    return ["image_id", "name", "player_id", "is_deleted"];
-    // return ["id", "map_image", "width", "height", "icon_height"];
+    return ["IMAGE_ID", "NAME", "PLAYER_ID", "IS_DELETED"];
+  }
+  getKeyTypes(): string[] {
+    return ["bigint", "text", "text", "bool"];
   }
   getValues(): any[] {
     return [this.image_id, this.name, this.player_id, this.isDeleted];
-    // return [this.id, this.map_image, this.width, this.height, this.icon_height];
   }
   getIdName(): string {
-    return "id";
+    return "ID";
   }
   getIdValue() {
     return this.id;
@@ -43,23 +44,23 @@ export class MapDB extends DatabaseBase<MapDAO> {
     return MapDB.instance;
   }
   constructor() {
-    super("Map");
+    super("MAP");
   }
 
   async selectMapByUserId(userId: string): Promise<CampaignsDao[]> {
     const query = `
     SELECT 
-      MP.id,
-      IC.image_location as image_location,
-      IC.name as image_name,
-      IC.height,
-      IC.width,
-      MP."name" as name,
-      MP.player_id
-    FROM Public."Map" AS MP 
-      JOIN Public."Image_Catalog" AS IC on IC.img_catalog_id = MP.image_id 
-    WHERE MP.player_id = $1
-      AND MP.is_deleted = false;`;
+      MP."ID" as id,
+      IC."IMAGE_LOCATION" as image_location,
+      IC."NAME" as image_name,
+      IC."HEIGHT" as height,
+      IC."WIDTH" as width,
+      MP."NAME" as name,
+      MP."PLAYER_ID" as player_id
+    FROM "DND"."MAP" AS MP 
+      JOIN "DND"."IMAGE_CATALOG" AS IC on IC."IMG_CATALOG_ID" = MP."IMAGE_ID"
+    WHERE MP."PLAYER_ID" = $1
+      AND MP."IS_DELETED" = false;`;
     logger.debug(query);
 
     const result: QueryResult<CampaignsDao> | null = await Database.getInstance()
@@ -85,9 +86,9 @@ export class MapDB extends DatabaseBase<MapDAO> {
 
   async deleteMap(id: number): Promise<boolean> {
     const query = `
-      UPDATE public."Map"
-      SET is_deleted = true
-      WHERE id = $1;
+      UPDATE "DND"."MAP"
+      SET "IS_DELETED" = true
+      WHERE "ID" = $1;
     `;
     logger.debug(query);
     const result: QueryResult<any> | null = await Database.getInstance()

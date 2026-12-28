@@ -32,6 +32,18 @@ import {
 } from "../../Util/Utils";
 import { StateHandlerRoom } from "../StateHandlerRoom";
 import { logger } from "../../logger/logger";
+import {
+  DRAWING_TYPE,
+  DrawingHistoryDAO,
+  DrawingHistoryDB,
+} from "../../Database/Tables/DrawingHistoryDB";
+import {
+  ArcDrawing,
+  BeamDrawing,
+  CircleDrawing,
+  CubeDrawing,
+  LineDrawing,
+} from "../../shared/DrawingInterface";
 
 export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
   room.onMessage("getCampaigns", async (client: Client, data: any): Promise<void> => {
@@ -117,6 +129,9 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       const summonsPromise = SummonsHistoryDB.getInstance().selectByHistoryId(
         validateParams.history_id,
       );
+      const drawingPromise = DrawingHistoryDB.getInstance().selectByHistoryId(
+        validateParams.history_id,
+      );
 
       const savedHistoryData: [
         LoadCampaign[],
@@ -124,27 +139,26 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
         EmhJoinInterface[],
         InitiativeHistoryDAO[],
         ShJoinInterface[],
+        DrawingHistoryDAO[],
       ] = await Promise.all([
         mapPromise,
         playerHistoryPromise,
         enemyHistoryPromise,
         ininitiativePromise,
         summonsPromise,
+        drawingPromise,
       ]);
 
-      const mapInterface: LoadCampaign = savedHistoryData[0][0];
+      const mapInterface: LoadCampaign = savedHistoryData[0][0]; // Only want the first row
       const playerStates: PlayerSaveState[] = savedHistoryData[1] ?? [];
       const enemyStates: EmhJoinInterface[] = savedHistoryData[2] ?? [];
-      const initiativeSave: InitiativeHistoryDAO = savedHistoryData[3][0];
+      const initiativeSave: InitiativeHistoryDAO = savedHistoryData[3][0]; // Only want the first row
       const summonsState: ShJoinInterface[] = savedHistoryData[4];
+      const drawingState: DrawingHistoryDAO[] = savedHistoryData[5];
 
       logger.info(
         {
-          map: mapInterface,
-          players: playerStates,
-          enemies: enemyStates,
-          initiative: initiativeSave,
-          summons: summonsState,
+          history_id: validateParams.history_id,
         },
         "Finished loading states from DB",
       );
@@ -167,13 +181,26 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       room.state.map = map;
 
       // load player data.
-      room.state.lastSavedPlayerContext = playerStates; // In case a user joins late stash these results.
       playerStates.forEach((playerState: PlayerSaveState): void => {
-        const player: Player | null = room.state.getPlayerByUserId(playerState.player_id);
+        let player: Player | null = room.state.getPlayerByUserId(playerState.player_id) ?? null;
         if (player === null) {
-          // Player has not joined yet.
-          return;
+          logger.info(
+            { player: playerState.player_id, player_name: playerState.player_name },
+            "Player is not present creaing a dummy player",
+          );
+          player = new Player({
+            userId: playerState.player_id,
+            name: playerState.player_name,
+            avatarUri: playerState.player_avatar,
+            sessionId: null,
+          });
+          player.isConnected = false;
+          room.state.players.set(playerState.player_id, player);
         }
+        // if (player === null) {
+        //   // Player has not joined yet.
+        //   return;
+        // }
 
         player.position = new mLatLng(playerState.position_lat, playerState.position_lng);
         player.initiative = playerState.initiative;
@@ -183,11 +210,14 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       });
 
       // Load the summons data
-      room.state.lastSavedSummonsContext = summonsState; // Since summons are a subset in Player also stash these results.
       summonsState.forEach((summonState: ShJoinInterface): void => {
         const player: Player | null = room.state.getPlayerByUserId(summonState.player_id);
         if (player === null) {
           // Player has not joined yet.
+          logger.warn(
+            { player: summonState.player_id, history_id: validateParams.history_id },
+            "Somehow the player is not present and a summons list was gathered for that player!!! The player should have been created whether or not it was present in the room when the map was loaded.",
+          );
           return;
         }
 
@@ -209,6 +239,72 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
         summon.statuses = summonState.statuses.map((status: string): CharacterStatus => {
           return new CharacterStatus(status);
         });
+      });
+
+      drawingState.forEach((drawingState: DrawingHistoryDAO): void => {
+        const player: Player | null = room.state.getPlayerByUserId(drawingState.player_id);
+        if (player === null) {
+          // Player has not joined yet.
+          logger.warn(
+            { player: drawingState.player_id, history_id: validateParams.history_id },
+            "Somehow the player is not present and a drawing list was gathered for that player!!! The player should have been created whether or not it was present in the room when the map was loaded.",
+          );
+          return;
+        }
+
+        const handleFreeDrawing = () => {
+          const freeDrawing: LineDrawing = new LineDrawing([]);
+          freeDrawing.fromJSON(drawingState.data);
+          player.drawings.push(freeDrawing);
+        };
+
+        const handleCircleDrawing = () => {
+          const circleDrawing: CircleDrawing = new CircleDrawing(new mLatLng(0, 0), 0);
+          circleDrawing.fromJSON(drawingState.data);
+          player.circleDrawing.push(circleDrawing);
+        };
+
+        const handleArcDrawing = () => {
+          const arcDrawing: ArcDrawing = new ArcDrawing(new mLatLng(0, 0), new mLatLng(0, 0), 0);
+          arcDrawing.fromJSON(drawingState.data);
+          player.arcDrawing.push(arcDrawing);
+        };
+
+        const handleCubeDrawing = () => {
+          const cubeDrawing: CubeDrawing = new CubeDrawing(new mLatLng(0, 0), 0);
+          cubeDrawing.fromJSON(drawingState.data);
+          player.cubeDrawing.push(cubeDrawing);
+        };
+
+        const handleBeamDrawing = () => {
+          const beamDrawing: BeamDrawing = new BeamDrawing(new mLatLng(0, 0), new mLatLng(0, 0), 0);
+          beamDrawing.fromJSON(drawingState.data);
+          player.beamDrawing.push(beamDrawing);
+        };
+
+        switch (drawingState.type) {
+          case DRAWING_TYPE.FREE:
+            handleFreeDrawing();
+            break;
+          case DRAWING_TYPE.CIRCLE:
+            handleCircleDrawing();
+            break;
+          case DRAWING_TYPE.ARC:
+            handleArcDrawing();
+            break;
+          case DRAWING_TYPE.CUBE:
+            handleCubeDrawing();
+            break;
+          case DRAWING_TYPE.BEAM:
+            handleBeamDrawing();
+            break;
+          default:
+            logger.error(
+              { type: drawingState.type, data: drawingState.data },
+              "Unknown drawing type provided!",
+            );
+            return;
+        }
       });
 
       // Load Enemy Data
@@ -253,8 +349,10 @@ export function RegisterSaveAndLoadStateHandler(room: StateHandlerRoom): void {
       if (validateParams.isAutosave) {
         // For autosave we will not want to notify the client on a save.
         // we only want to notify when it was intentional.
+        logger.info({ sessionId: client.sessionId }, "Autosaving...");
         saveState(room);
       } else {
+        logger.info({ sessionId: client.sessionId }, "Player save...");
         saveState(room, client);
       }
     } catch (error) {

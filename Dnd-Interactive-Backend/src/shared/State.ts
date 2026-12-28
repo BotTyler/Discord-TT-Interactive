@@ -1,10 +1,9 @@
 import { MapSchema, Schema, type } from "@colyseus/schema";
-import { MapData } from "./Map";
-import { Player } from "./Player";
 import { Enemy } from "./Enemy";
 import { ExportDataInterface } from "./ExportDataInterface";
+import { MapData } from "./Map";
+import { Player } from "./Player";
 import { mLatLng } from "./PositionInterface";
-import { PlayerSaveState, ShJoinInterface } from "./LoadDataInterfaces";
 
 export interface IState {
   roomName: string;
@@ -20,10 +19,6 @@ export enum GameStateEnum {
 export type MapMovementType = "free" | "grid";
 
 export class State extends Schema {
-  // This value will hold the data based on a save.
-  // In the case where a player joins AFTER a load is in progress, this is to make sure their data is not removed.
-  lastSavedPlayerContext: PlayerSaveState[] = [];
-  lastSavedSummonsContext: ShJoinInterface[] = [];
   sessionToUserId: Record<string, string> = {};
 
   @type({ map: Player })
@@ -89,8 +84,6 @@ export class State extends Schema {
       player.initiative = 0;
     });
     this.enemies.clear();
-    this.lastSavedPlayerContext = [];
-    this.lastSavedSummonsContext = [];
     this.map = null;
     return true;
   }

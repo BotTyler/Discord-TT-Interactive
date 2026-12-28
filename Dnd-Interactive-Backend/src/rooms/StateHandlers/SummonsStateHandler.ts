@@ -1,6 +1,5 @@
 import { Client } from "colyseus";
 import { ImageCatalogDAO, ImageCatalogDB } from "../../Database/Tables/ImageCatalogDB";
-import { SummonsDao, SummonsDB } from "../../Database/Tables/SummonsDb";
 import { MARKER_SIZE_CATEGORIES } from "../../shared/MarkerOptions";
 import { Player } from "../../shared/Player";
 import { mLatLng } from "../../shared/PositionInterface";
@@ -14,6 +13,7 @@ import {
 } from "../../Util/Utils";
 import { StateHandlerRoom } from "../StateHandlerRoom";
 import { logger } from "../../logger/logger";
+import { SummonsDao, SummonsDB } from "../../Database/Tables/SummonsDB";
 
 export function RegisterSummonsStateHandler(room: StateHandlerRoom): void {
   room.onMessage("updateSummonsPosition", (client: Client, data: any): void => {
@@ -55,7 +55,7 @@ export function RegisterSummonsStateHandler(room: StateHandlerRoom): void {
   });
 
   room.onMessage("updateSummonsGhostPosition", (client: Client, data: any): void => {
-    logger.info({ client: client.sessionId, data: data }, "Started updateSummonsGhostPosition");
+    logger.trace({ client: client.sessionId, data: data }, "Started updateSummonsGhostPosition");
     try {
       const inputList: ValidationInputType[] = [
         { name: "pos", type: "array", PostProcess: undefined },
