@@ -3,17 +3,70 @@ name: Docker Image Builder
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "Version, e.g. 2.0.0 (blank = next in sequence)"
+        type: string
+        required: false
       project:
         description: "Choose a project?"
         required: true
         type: choice
         options:
-          - Frontend
-          - Backend
-          - Verifier
+          # - Frontend
+          # - Backend
+          # - Verifier
           - All
         default: All
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
 jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      image_base: ${{ steps.next.outputs.image_base }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # needed to see all tags
+
+      - id: next
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          latest=$(git tag -l --sort=-v:refname | grep -E "$pattern" | head -n1 || true)
+          current=$(git tag --points-at HEAD --sort=-v:refname | grep -E "$pattern" | head -n1 || true)
+          version="${REQUESTED#v}"
+
+          if [[ -n "$version" ]]; then
+            if [[ ! "v$version" =~ $pattern ]]; then
+              echo "::error::Version must look like 1.2.3"; exit 1
+            fi
+            # An existing version is allowed only when re-running its own commit
+            if git rev-parse -q --verify "refs/tags/v$version" >/dev/null &&
+               [[ "$(git rev-list -n1 "v$version")" != "$(git rev-parse HEAD)" ]]; then
+              echo "::error::v$version already exists on another commit"; exit 1
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && -n "$current" ]]; then
+            # Re-run of an already released commit: keep its version
+            version="${current#v}"
+          else
+            latest="${latest:-v0.0.0}"
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            version="${major}.${minor}.$((patch + 1))"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Image names must be lowercase
+          echo "image_base=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "### Version $version" >> "$GITHUB_STEP_SUMMARY"
+
   build:
     runs-on: ubuntu-latest
     environment: prod
@@ -44,11 +97,11 @@ jobs:
         run: |
           docker build -f Dnd-Interactive-Frontend/Dockerfile \
             --build-arg VITE_CLIENT_ID=${{ secrets.VITE_CLIENT_ID }} \
-            -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-frontend:latest .
+          -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-frontend:${{ steps.next.outputs.version }} .
       - name: Push Frontend Image
         if: ${{ github.event.inputs.project == 'Frontend' || github.event.inputs.project == 'All' }}
         run: |
-          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-frontend:latest
+          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-frontend:${{ steps.next.outputs.version }}
 
 
       - name: Build Backend
@@ -56,19 +109,19 @@ jobs:
         working-directory: ./Dnd-Interactive-Backend
         run: |
           docker build \
-            -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-backend:latest .
+            -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-backend:${{ steps.next.outputs.version }} .
       - name: Push Backend Image
         if: ${{ github.event.inputs.project == 'Backend' || github.event.inputs.project == 'All' }}
         run: |
-          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-backend:latest
+          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-backend:${{ steps.next.outputs.version }}
 
       - name: Build Verifier
         if: ${{ github.event.inputs.project == 'Verifier' || github.event.inputs.project == 'All' }}
         working-directory: ./Verifier
         run: |
           docker build \
-            -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-verifier:latest .
+            -t ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-backend:${{ steps.next.outputs.version }} .
       - name: Push Verifier Image
         if: ${{ github.event.inputs.project == 'Verifier' || github.event.inputs.project == 'All' }}
         run: |
-          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/dnd-verifier:latest
+          docker push ghcr.io/${{ steps.vars.outputs.owner_lc }}/${{ steps.next.outputs.image_base }}-backend:${{ steps.next.outputs.version }}
