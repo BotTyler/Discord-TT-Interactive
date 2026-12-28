@@ -94,7 +94,9 @@ export default function InteractiveMap({ map }: { map: MapData }) {
           <DrawArc />
           <DrawBeam />
           <DrawRuler />
-          <MouseTracker />
+          <Pane name="Mouse" style={{ zIndex: 1000000 }}>
+            <MouseTracker />
+          </Pane>
         </MapContainer>
       </div>
     </>
