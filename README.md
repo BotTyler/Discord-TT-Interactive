@@ -71,16 +71,15 @@ NODE_ENV=dev
 docker compose up -d --build
 ```
 
-### Database (Postgress and PGAdmin)
+### Database (Postgress)
 
 1. Go to port [5050](http://localhost:5050) and login.
 2. Add the postgres server (PostgressDb is on port 5432). You will need the username and password set in the [Persistence](#Persistence) section.
 3. Add a '**postgres**' user (Super user with all perms)
 4. Add a '**dnd-prod-user**' user (Super user with all perms)
-5. Make a database called '**dnd-prod**'.
-6. Restore from [this](./DND-SQL-Tables.sql) file
+5. Run the [SQL DDL](./Docs/Dnd-Interactive-DDL.sql)
 
-### Minio
+### Rustfs
 
 1. Take note of the username and password set in the [Persistence](#Persistence) section. This will be used as an environment variable in the Backend section.
 2. Go to port [9001](http://localhost:9001)
